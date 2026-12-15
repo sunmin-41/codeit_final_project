@@ -16,7 +16,7 @@ const QUICK = {
 
 // 대리 작업을 고르기 전에 지금 상태를 한눈에 본다.
 const AUTH = { none: ['未開始', '시작 전'], identifying: ['本人確認中', '본인 확인 중'], verified: ['確認済み', '확인 완료'], failed: ['認証失敗', '인증 실패'], unregistered: ['未登録', '미등록'] };
-const STEP = { card: ['カード', '카드'], pin: ['PIN', 'PIN'], face: ['顔', '얼굴'], code: ['コード', '코드'], qr: ['QR', 'QR'] };
+const STEP = { card: ['カード', '카드'], pin: ['暗証番号', '카드 비밀번호'], face: ['顔', '얼굴'], code: ['初回認証コード', '최초 인증 코드'], qr: ['QR', 'QR'] };
 const HAND = { waiting: ['園内', '원내'], arrived: ['正門に到着', '정문 도착'], prep: ['準備中', '준비 중'], done: ['引き渡し完了', '인계 완료'] };
 const BLOCK = { not_verified: ['本人確認前', '본인 확인 전'], assignee_mismatch: ['担当の不一致', '담당 불일치'], identity_unconfirmed: ['同名児の確認待ち', '동명이인 확인 대기'] };
 const CALL = { waiting: ['応答待ち', '응답 대기'], answered: ['応答済み', '응답함'], closed: ['終了', '종료'] };
@@ -135,7 +135,10 @@ export default function SessionPage({ params }) {
             <div className="chat-sent">{sent.filter((e) => filter === 'all' || e.kind === filter).map((e) => (
               <p key={e.id} className={e.kind}><time>{new Date(e.at).toLocaleTimeString()}</time>{e.kind === 'hint' && <b>💡 {e.task}{e.detail.screen ? ` · ${e.detail.screen}` : ''}{e.detail.sent ? '' : ` · ${L('記録のみ', '기록만')}`}</b>} {e.detail.text}</p>
             ))}</div></Box>
-          <Box id="numbers" title={<>{L('テスト用の番号（参加者に伝える）', '테스트용 번호 (참가자에게 알려주기)')}</>} open={!closed.has('numbers')} onToggle={() => toggleBox('numbers')}><p>PIN <b>{s.secrets.pin}</b> · CODE <b>{s.secrets.code}</b></p></Box>
+          <Box id="numbers" title={<>{L('テスト用の番号（参加者に伝える）', '테스트용 번호 (참가자에게 알려주기)')}</>} open={!closed.has('numbers')} onToggle={() => toggleBox('numbers')}><dl className="secret-list">
+            <div><dt>{L('マイナンバーカードの暗証番号（4桁）', '마이넘버카드 비밀번호 (4자리)')}<small>{L('正門の機器：カードの後に入力', '정문 장치: 카드 태그 다음에 입력')}</small></dt><dd>{s.secrets.pin}</dd></div>
+            <div><dt>{L('初回認証コード（6桁）', '최초 인증 코드 (6자리)')}<small>{L('初めて来た代理人（A2）だけ：顔認証の後に入力', '처음 온 대리인(A2)만: 얼굴 인식 다음에 입력')}</small></dt><dd>{s.secrets.code}</dd></div>
+          </dl></Box>
           <Box id="task" title={<>{L('課題の進行', '과업 진행')} · {m.finished ? texts[lang]['mission.adminFinished'] : `${L('ミッション', '미션')} ${m.index + 1} / ${m.total}`}</>} open={!closed.has('task')} onToggle={() => toggleBox('task')}>
             {!m.finished && <p className="rule">{L('完了条件', '완료 조건')}: <b>{L(...MISSION_RULE[s.task])}</b><br /><small>{L('条件を満たすとすぐ次のミッションへ進みます', '조건을 채우면 바로 다음 미션으로 넘어갑니다')}</small></p>}
             <p className="hint">{L('参加者の画面に表示中のミッション', '참가자 화면에 표시 중인 미션')}<br /><b>{texts.ja[`mission.${s.role}${TASKS[s.role].indexOf(s.task) + 1}`]}</b>{lang === 'ko' && <><br />{texts.ko[`mission.${s.role}${TASKS[s.role].indexOf(s.task) + 1}`]}</>}</p>
