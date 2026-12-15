@@ -26,3 +26,9 @@ export const POST = guard(async (req, { params }) => {
   else return fail(400, 'bad_request');
   return json({ ok: true, ...out });
 });
+
+// 세션 삭제(화면 기록·메시지·힌트·평가까지 모두)
+export const DELETE = guard(async (_req, { params }) => {
+  const n = await (await db()).remove((await params).id);
+  return n ? json({ ok: true }) : fail(404, 'not_found');
+});

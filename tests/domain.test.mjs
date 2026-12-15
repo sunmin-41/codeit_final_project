@@ -143,3 +143,17 @@ test('힌트: 참가자에게 보내고, 과업·화면과 함께 일반 메시�
   assert.deepEqual({ ...hints[0], id: 0, at: 0 }, { id: 0, session: id, label: 'U01', role: 'guardian', task: 'P1', screen: 'g-agents', text: '画面の中に、手がかりになりそうな表示はありますか。', sent: true, at: 0 });
   assert.equal(hints[1].sent, false);
 });
+
+test('세션 삭제: 기록·이벤트·세션 모두 지움, 다른 세션은 그대로', async () => {
+  const st = await temp();
+  const a = await st.get((await st.create('P1', 'A')).id);
+  const b = await st.get((await st.create('P1', 'B')).id);
+  await st.consent(a, true);
+  await st.record(await st.get(a.id), 'r', [{ seq: 0, t: 1, kind: 'tap', screen: 'x', x: 1, y: 1 }]);
+  await st.chat(a, '힌트', 'hint'); await st.chat(b, '힌트B', 'hint');
+  assert.equal(await st.remove(a.id), 1);
+  assert.equal(await st.get(a.id), null);
+  assert.deepEqual([(await st.events(a.id)).length, (await st.recording(a.id)).length], [0, 0]);
+  assert.deepEqual((await st.hints()).map((h) => h.text), ['힌트B']);
+  assert.equal(await st.remove(a.id), 0);
+});

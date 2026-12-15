@@ -157,3 +157,4 @@ h1,h2,h3,p{margin:0 0 8px}
 .chat-sent{max-height:220px;overflow-y:auto}.chat-sent p.hint{background:#eef6ff;border-radius:6px;padding:4px 6px}.chat-sent b{color:#2b6cb0;margin-right:4px;font-size:12px}
 .sent-filter{margin-top:10px}
 .tag{display:inline-block;background:#eef6ff;color:#2b6cb0;border-radius:8px;padding:6px 10px;font-size:13px}.tag b{margin-left:4px}
+.row-actions{white-space:nowrap}.row-actions .btn+.btn{margin-left:6px}.btn.danger{color:var(--red)}
