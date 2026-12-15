@@ -7,7 +7,7 @@ const WEEK_ROW = [['29', 'x'], ['30', 'p'], ['1', 'p'], ['2', 'p'], ['3', 'w'], 
 const MONTH = [
   WEEK_ROW,
   [['6', 'e'], ['7', 'w'], ['8', 'w'], ['9', 'w'], ['10', 'w'], ['11', 'w'], ['12', 'e']],
-  [['13', 'e'], ['14', 'w'], ['15', 'w'], ['16', 'w'], ['16', 'w'], ['18', 'w'], ['19', 'e']], // Figma 그대로(17 자리가 16)
+  [['13', 'e'], ['14', 'w'], ['15', 'w'], ['16', 'w'], ['17', 'w'], ['18', 'w'], ['19', 'e']],
   [['20', 'e'], ['21', 'w'], ['22', 'w'], ['23', 'w'], ['24', 'w'], ['25', 'w'], ['26', 'e']],
   [['27', 'e'], ['28', 'w'], ['29', 'w'], ['30', 'w'], ['31', 'w'], ['1', 'x'], ['2', 'x']], // 31일 뒤는 다음 달 1·2일(흐리게)
 ];
@@ -56,10 +56,10 @@ export default function GuardianHistory({ state, L, lang, first, onScreen }) {
       <div className="gy-tch"><small>{L('先生 · 16:34', '선생님 · 16:34')}</small><p>{L('水泳バッグを持たせますね', '수영 가방 챙겨 보낼게요')}</p></div>
     </div>
   );
-  const ext = (fee, span, fare) => (
+  const ext = (fee, span, fare, end = '18:30') => (
     <div className="gy-ext">
-      <b>{L('事前に準備しておきましょう', '미리 준비해 두세요')}</b><strong>{fee}</strong>
-      {rows([[L('保育時間', '보육 시간'), '18:30'], [L('延長時間', '연장 시간'), span], [L('料金', '요금'), fare]])}
+      <b>{L('延長保育料', '연장 보육료')}</b><strong>{fee}</strong>
+      {rows([[L('保育時間', '보육 시간'), end], [L('延長時間', '연장 시간'), span], [L('料金', '요금'), fare]])}
     </div>
   );
   const tabs = (items, cur, set, cls = '') => (
@@ -79,7 +79,7 @@ export default function GuardianHistory({ state, L, lang, first, onScreen }) {
       ['19:28', L('正門でQR認証・叔母', '정문에서 QR 인증・이모')], ['19:28', L('先生が降園準備を開始', '선생님이 하원 준비 시작')], ['19:30', L('引き渡し完了', '인계 완료'), L('延長保育終了', '연장 보육 종료')]];
     return (
       <div className="gyd">
-        <div className="gyd-top"><button onClick={() => setDetail(null)} aria-label="back"><img src={`${G}back30.svg`} alt="" /></button><b>{L('12月2日 金曜日', '12월 2일 금요일')}</b></div>
+        <div className="gyd-top"><button onClick={() => setDetail(null)} aria-label="back"><img src={`${G}back30.svg`} alt="" /></button><b>{L('12月2日 水曜日', '12월 2일 수요일')}</b></div>
         <div className="gyd-scroll">
           <h2>{L(`${first}は`, `${first}는`)}<br /><em>{L('11時間25分', '11시간 25분')}</em>{L('いました', ' 있었어요')}</h2>
           <div className="gyd-frog"><img src={`${G}frog-sheet.png`} alt="" /></div>
@@ -89,7 +89,7 @@ export default function GuardianHistory({ state, L, lang, first, onScreen }) {
             {detail === 'rec' && <ol className="gyd-tl">{TL.map(([t, s, sub, w], i) => <li key={i} className={`${sub ? 'two' : ''} ${w ? 'w' : ''}`}><img src={`${G}dot.svg`} alt="" /><time>{t}</time><span>{s}{sub && <small>{sub}</small>}</span></li>)}</ol>}
             {detail === 'health' && <div className="gy-pane">{health}</div>}
             {detail === 'msg' && <div className="gy-pane">{msg}</div>}
-            {detail === 'ext' && ext('750円', L('1時間30分 (18:00〜19:30)', '1시간 30분 (18:00〜19:30)'), L('30分ごとに250円', '30분마다 250엔'))}
+            {detail === 'ext' && ext('750円', L('1時間30分 (18:00〜19:30)', '1시간 30분 (18:00〜19:30)'), L('30分ごとに250円', '30분마다 250엔'), '18:00')}
           </div>
         </div>
       </div>
@@ -101,7 +101,7 @@ export default function GuardianHistory({ state, L, lang, first, onScreen }) {
       <h3>{L('出欠まとめ', '출결 요약')}</h3>
       <div className="gh-head"><div className="gh-daycare"><div><img src={`${G}daycare.png`} alt="" /></div></div>
         <div><small>{L('12月の出欠', '12월 출결')}</small><h2><em>{L('3日', '3일')}</em>{L('出席しました', ' 출석했어요')}</h2></div></div>
-      {rows([[L('登園', '등원'), L('平均 08:05', '평균 08:05')], [L('送ってくれた人', '데려다준 사람'), L('平均 16:22', '평균 16:22')], [L('欠席', '결석'), L('1日', '1일')], [L('登園の流れ', '등원 흐름'), '500円']])}
+      {rows([[L('登園', '등원'), L('平均 08:05', '평균 08:05')], [L('降園', '하원'), L('平均 16:22', '평균 16:22')], [L('欠席', '결석'), L('1日', '1일')], [L('延長保育料', '연장 보육료'), '500円']])}
     </div>
   );
   const REC = [
@@ -174,7 +174,7 @@ export default function GuardianHistory({ state, L, lang, first, onScreen }) {
             {tabs([['health', '健康状態', '건강 상태'], ['msg', 'メッセージ', '메시지'], ['ext', '延長保育料', '연장 보육료']], tab, setTab)}
             {tab === 'health' && <div className="gy-pane">{health}</div>}
             {tab === 'msg' && <div className="gy-pane">{msg}</div>}
-            {tab === 'ext' && ext('250円', L('30分 (18:30〜19:00)', '30분 (18:30〜19:00)'), L('30分ごとに250円い', '30분마다 250엔'))}
+            {tab === 'ext' && ext('250円', L('30分 (18:30〜19:00)', '30분 (18:30〜19:00)'), L('30分ごとに250円', '30분마다 250엔'))}
           </>
         )}
         {mode === 'week' && (

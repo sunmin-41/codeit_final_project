@@ -589,3 +589,8 @@ h1,h2,h3,p{margin:0 0 8px}
 /* 대리인 삭제 확인 모달 */
 .gmodal.ga-del{top:auto;bottom:34px;transform:none}.ga-del .gmodal-in{gap:32px}.gmodal-cta.red{background:#e35c57;color:#fff}
 .gy-menu button.red{color:#e35c57}
+.gsheet-p b{display:flex;align-items:center;gap:4px}
+.gsheet-badge{padding:3px 8px 4px;border-radius:6px;background:#d1d6db;font-style:normal;font-size:12px;font-weight:500;line-height:1.5;color:#4e5968}
+/* 버튼 누름 효과 */
+.gsheet-cta,.gs-cta,.gmodal-cta,.ga-cta,.ga-cta2 button,.ga-cta3 button,.gh-actions button{transition:transform .12s ease,filter .12s ease}
+.gsheet-cta:not(:disabled):active,.gs-cta:not(:disabled):active,.gmodal-cta:active,.ga-cta:not(:disabled):active,.ga-cta2 button:active,.ga-cta3 button:active,.gh-actions button:not(:disabled):active{transform:scale(.97);filter:brightness(.94)}

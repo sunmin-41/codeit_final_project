@@ -23,7 +23,7 @@ const dur = (m, L) => {
 const MONTH = [
   [['29', 'x'], ['30', 'p'], ['1', 'p'], ['2', 'p'], ['3', 'w'], ['4', 'w'], ['5', 'x']],
   [['6', 'e'], ['7', 'w'], ['8', 'w'], ['9', 'w'], ['10', 'w'], ['11', 'w'], ['12', 'e']],
-  [['13', 'x'], ['14', 'w'], ['15', 'w'], ['16', 'w'], ['16', 'w'], ['18', 'w'], ['19', 'x']], // Figma 그대로(17 자리가 16)
+  [['13', 'x'], ['14', 'w'], ['15', 'w'], ['16', 'w'], ['17', 'w'], ['18', 'w'], ['19', 'x']],
   [['20', 'e'], ['21', 'w'], ['22', 'w'], ['23', 'w'], ['24', 'w'], ['25', 'w'], ['26', 'e']],
   [['27', 'e'], ['28', 'w'], ['29', 'w'], ['30', 'w'], ['31', 'w'], ['1', 'x'], ['2', 'x']], // 31일 뒤는 다음 달 1·2일(흐리게)
 ];
@@ -48,7 +48,9 @@ export default function GuardianSchedule({ state, act, L, lang, first, seg, setS
   const d = draft[seg];
   const cur = seg === 'pickup' ? state.assignment.agentId : 'self';
   const chosen = d.escort ?? cur;
-  const person = people.find((x) => x.id === chosen) || people[0];
+  const person0 = people.find((x) => x.id === chosen) || people[0];
+  const person = { ...person0, relation: person0.relation.split(' (')[0] }; // 「ファミサポ (提供会員)」은 짧게
+  const relOf = (id) => (people.find((x) => x.id === id)?.relation || '').split(' (')[0];
   const isDefaultDay = sel.length === 1 && sel[0] === '3';
   const usual = USUAL[seg];
   const baseTime = seg === 'pickup' && sel.length === 1 && !isDefaultDay ? 19 * 60 : usual; // S009: 다른 날 하원 19:00
@@ -74,8 +76,13 @@ export default function GuardianSchedule({ state, act, L, lang, first, seg, setS
   const legendDefault = isDefaultDay && !calOpen;
   const healthText = health ? `${health.temp}℃` : isDefaultDay ? L('体温を入力するだけです', '체온만 입력하면 돼요') : L('当日の朝に入力してください', '당일 아침에 입력해 주세요');
   const headSmall = sel.length > 1 ? L(`${sel.length}日を選択しました`, `${sel.length}일을 선택했어요`)
-    : isDefaultDay ? (seg === 'pickup' ? L('12月3日 登園の付き添い', '12월 3일 등원 동행') : L('12月4日 登園の付き添い', '12월 4일 등원 동행'))
-      : L(`12月${dayLabel(sel[0])}日 登園の付き添い`, `12월 ${dayLabel(sel[0])}일 등원 동행`);
+    : seg === 'pickup'
+      ? (isDefaultDay ? L('12月3日 降園のお迎え', '12월 3일 하원 마중') : L(`12月${dayLabel(sel[0])}日 降園のお迎え`, `12월 ${dayLabel(sel[0])}일 하원 마중`))
+      : (isDefaultDay ? L('12月4日 登園の付き添い', '12월 4일 등원 동행') : L(`12月${dayLabel(sel[0])}日 登園の付き添い`, `12월 ${dayLabel(sel[0])}일 등원 동행`));
+  // 확인 모달의 날짜: 「12月8日 (火), 9日 (水)」 (2026년 12월 1일은 화요일)
+  const WD = lang === 'ko' ? '일월화수목금토' : '日月火水木金土';
+  const days = isDefaultDay ? [seg === 'pickup' ? 3 : 4] : sel.map((k) => Number(dayLabel(k)));
+  const dateText = days.map((n, i) => `${i ? '' : L('12月', '12월 ')}${n}${L('日', '일')} (${WD[(n + 1) % 7]})`).join(', ');
   const ctaHealth = seg === 'arrival' && !changed && !absent;
 
   // ── 시간 변경 시트(S017~S025)
@@ -128,9 +135,9 @@ export default function GuardianSchedule({ state, act, L, lang, first, seg, setS
               </>}
               {ext && <>
                 <div className="gt-ext">
-                  <small>{L('事前に準備しておきましょう', '미리 준비해 두세요')}</small>
+                  <small>{L('延長保育料の目安', '연장 보육료 예상')}</small>
                   <b>{fee}{L('円', '엔')}</b>
-                  <dl><div><dt>{L('保育時間', '보육 시간')}</dt><dd>{fmt(EXT_FROM)}</dd></div><div><dt>{L('延長時間', '연장 시간')}</dt><dd>{L(`${extMin}分 (${fmt(EXT_FROM)}〜${fmt(t)})`, `${extMin}분 (${fmt(EXT_FROM)}~${fmt(t)})`)}</dd></div><div><dt>{L('料金', '요금')}</dt><dd>{L('30分ごとに250円い', '30분마다 250엔')}</dd></div></dl>
+                  <dl><div><dt>{L('保育時間', '보육 시간')}</dt><dd>{fmt(EXT_FROM)}</dd></div><div><dt>{L('延長時間', '연장 시간')}</dt><dd>{L(`${extMin}分 (${fmt(EXT_FROM)}〜${fmt(t)})`, `${extMin}분 (${fmt(EXT_FROM)}~${fmt(t)})`)}</dd></div><div><dt>{L('料金', '요금')}</dt><dd>{L('30分ごとに250円', '30분마다 250엔')}</dd></div></dl>
                 </div>
                 <p className="gt-ext-note">{L('園が定めた料金をもとに計算した目安です。\n実際の金額は園より請求されます。', '원에서 정한 요금으로 계산한 예상 금액이에요.\n실제 금액은 원에서 청구해요.')}</p>
               </>}
@@ -231,7 +238,7 @@ export default function GuardianSchedule({ state, act, L, lang, first, seg, setS
           <div className={`gs-legend ${legendDefault ? 'v1' : ''}`}>
             {legendDefault
               ? <><span><i className="blue" />{L('ママ (美咲)', '엄마 (미사키)')}</span><span><i className="red" />{L('パパ (健太)', '아빠 (겐타)')}</span><span><i className="org" />{L('叔母(ゆい)', '이모(유이)')}</span></>
-              : <><span><i className="red" />{L('パパ (健太)', '아빠 (겐타)')}</span><span><i className="blue" />{L('叔母 (あおい)', '이모 (아오이)')}</span><span><i className="org" />{L('叔母(ゆい)', '이모(유이)')}</span></>}
+              : <><span><i className="red" />{L('パパ (健太)', '아빠 (겐타)')}</span><span><i className="blue" />{L('伯母 (あおい)', '큰이모 (아오이)')}</span><span><i className="org" />{L('叔母(ゆい)', '이모(유이)')}</span></>}
           </div>
           <img className="gs-more" src={`${G}${calOpen ? 'cal-chev-up' : 'cal-chev'}.svg`} alt="" onClick={() => setCalOpen((v) => !v)} />
         </div>
@@ -244,8 +251,8 @@ export default function GuardianSchedule({ state, act, L, lang, first, seg, setS
             </div>
             <div className="gs-rows">
               {seg === 'arrival' && row(L('今日の体調', '오늘의 컨디션'), healthText, !!health, () => setHp(health ? { ...health } : { temp: '', at: '', sleep: '', meal: null, poop: null, mood: null, req: null, other: '' }))}
-              {row(L('付き添い', '동행'), person.relation, true, () => { setPick(chosen); setOpen('escort'); })}
-              {row(L('登園時間', '등원 시간'), fmt(time), true, () => { setTmp({ t: time, reason: d.reason ?? null, infect: d.infect ?? null, file: d.file ?? false, note: d.note ?? '' }); setOpen('time'); })}
+              {row(seg === 'pickup' ? L('お迎え', '마중') : L('付き添い', '동행'), person.relation, true, () => { setPick(chosen); setOpen('escort'); })}
+              {row(seg === 'pickup' ? L('降園時間', '하원 시간') : L('登園時間', '등원 시간'), fmt(time), true, () => { setTmp({ t: time, reason: d.reason ?? null, infect: d.infect ?? null, file: d.file ?? false, note: d.note ?? '' }); setOpen('time'); })}
               {row(L('先生への伝言', '선생님께 전할 말'), d.msg || L('なし', '없음'), !!d.msg, () => { setTmp({ msg: d.msg ?? '' }); setOpen('msg'); })}
             </div>
           </div>
@@ -264,13 +271,13 @@ export default function GuardianSchedule({ state, act, L, lang, first, seg, setS
               {people.map((a) => (
                 <button key={a.id} className="gsheet-p" onClick={() => setPick(a.id)}>
                   <img className="ph" src={a.photo} alt="" />
-                  <span><b>{a.relation}</b><small>{a.name} ({a.kana})</small></span>
+                  <span><b>{a.relation.split(' (')[0]}{a.verified === false && <em className="gsheet-badge">{L('未認証', '미인증')}</em>}</b><small>{a.name} ({a.kana})</small></span>
                   <img className="ck" src={`${G}${(pick ?? chosen) === a.id ? 'check-on' : 'check-off'}.svg`} alt="" />
                 </button>
               ))}
               <div className="gsheet-add"><i><img src={`${G}plus.svg`} alt="" /></i>{L('代理人を追加', '대리인 추가')}</div>
             </div>
-            <button className="gsheet-cta" onClick={() => { set({ escort: pick ?? chosen }); close(); }}>{L(`${people.find((x) => x.id === (pick ?? chosen))?.relation}に変更`, `${people.find((x) => x.id === (pick ?? chosen))?.relation}(으)로 변경`)}</button>
+            <button className="gsheet-cta" onClick={() => { set({ escort: pick ?? chosen }); close(); }}>{L(`${relOf(pick ?? chosen)}に変更`, `${relOf(pick ?? chosen)}(으)로 변경`)}</button>
           </div>
         </div>
       )}
@@ -292,10 +299,12 @@ export default function GuardianSchedule({ state, act, L, lang, first, seg, setS
           <div className="gmodal" role="dialog">
             <img className="handle" src={`${G}handle2.svg`} alt="" />
             <div className="gmodal-in">
-              <div className="gmodal-t"><h2>{L('変更前にご確認ください', '변경 전에 확인해 주세요')}</h2><p>{absent ? L('12月4日 (金) は欠席します', '12월 4일 (금)은 결석해요') : L(`12月4日 (金) は${person.relation}が送ります`, `12월 4일 (금)은 ${person.relation}이(가) 데려다줘요`)}</p></div>
+              <div className="gmodal-t"><h2>{L('変更前にご確認ください', '변경 전에 확인해 주세요')}</h2><p>{absent ? L(`${dateText} は欠席します`, `${dateText}은 결석해요`) : seg === 'pickup' ? L(`${dateText} は${person.relation}がお迎えに行きます`, `${dateText}은 ${person.relation}이(가) 데리러 가요`) : L(`${dateText} は${person.relation}が送ります`, `${dateText}은 ${person.relation}이(가) 데려다줘요`)}</p></div>
               {!absent && <div className="gmodal-items">
                 <div><i className="ic1"><img src={`${G}m-ic1.svg`} alt="" /></i><span><b>{L(`この日は${person.relation}に変わります`, `이날은 ${person.relation}(으)로 바뀌어요`)}</b><small>{L('代理人の設定より優先されます', '대리인 설정보다 우선돼요')}</small></span></div>
-                <div><img className="ic2" src={`${G}m-ic2.svg`} alt="" /><span><b>{L('朝に健康情報の入力が必要です', '아침에 건강 정보 입력이 필요해요')}</b><small>{L(`入力がないと${person.relation}が送ることはできません`, `입력하지 않으면 ${person.relation}이(가) 데려다줄 수 없어요`)}</small></span></div>
+                {seg === 'pickup'
+                  ? <div><img className="ic2" src={`${G}m-ic2.svg`} alt="" /><span><b>{L('正門で本人確認が必要です', '정문에서 본인 확인이 필요해요')}</b><small>{L(`確認ができないと${person.relation}は引き取りができません`, `확인되지 않으면 ${person.relation}이(가) 데려갈 수 없어요`)}</small></span></div>
+                  : <div><img className="ic2" src={`${G}m-ic2.svg`} alt="" /><span><b>{L('朝に健康情報の入力が必要です', '아침에 건강 정보 입력이 필요해요')}</b><small>{L(`入力がないと${person.relation}が送ることはできません`, `입력하지 않으면 ${person.relation}이(가) 데려다줄 수 없어요`)}</small></span></div>}
               </div>}
               <button className="gmodal-cta" onClick={async () => {
                 const escortChanged = seg === 'pickup' && d.escort !== undefined && d.escort !== cur;

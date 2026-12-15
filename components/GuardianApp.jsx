@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useLang } from './Lang';
 import GuardianSchedule from './GuardianSchedule';
 import GuardianHistory from './GuardianHistory';
-import GuardianAgents, { FAMISAPO } from './GuardianAgents';
+import GuardianAgents from './GuardianAgents';
 
 const G = '/assets/fig/g/';
 
@@ -17,7 +17,6 @@ export default function GuardianApp({ state, act }) {
   const [hsub, setHsub] = useState('g-history'); // 출결 기록 안에서 보고 있는 화면
   const [asub, setAsub] = useState('g-agents-list'); // 대리인 관리 안에서 보고 있는 화면
   const [view, setView] = useState({ name: 'list' });
-  const [extra, setExtra] = useState(FAMISAPO); // Figma 목록의 ファミサポ(미션과 무관, 화면 안에서만 수정)
   const child = state.children[0];
   const first = child.kana.split(' ')[1] || child.kana; // Figma: 「はると」(히라가나)
   const agent = state.agents.find((a) => a.id === state.assignment.agentId);
@@ -64,12 +63,12 @@ export default function GuardianApp({ state, act }) {
                 <img className="gh-tl a" src={`${G}tl-line.svg`} alt="" /><img className="gh-tl b" src={`${G}tl-line.svg`} alt="" />
                 {homeSeg === 'arrival'
                   ? <div className="gh-msg"><span>{L('先生からのメッセージが', '선생님에게서 온 메시지가 ')}<b>{L('3つ', '3개')}</b>{L('あります', ' 있어요')}</span><img src={`${G}chev-right-green.svg`} alt="" /></div>
-                  : <div className="gh-msg"><span>{L('先生に', '선생님께 ')}<b>{L('お伝えしたいこと', '전하고 싶은 말')}</b>{L('はありますか？', '이 있나요?')}</span><img src={`${G}chev-right-green.svg`} alt="" /></div>}
+                  : <div className="gh-msg" role="button" onClick={() => { go('schedule'); setSeg('pickup'); setSheet('msg'); }}><span>{L('先生に', '선생님께 ')}<b>{L('お伝えしたいこと', '전하고 싶은 말')}</b>{L('はありますか？', '이 있나요?')}</span><img src={`${G}chev-right-green.svg`} alt="" /></div>}
               </div>
               {homeSeg === 'arrival'
                 ? <div className="gh-actions off"><button disabled>{L('登園時間変更', '등원 시간 변경')}</button><i /><button disabled>{L('代理人の変更', '대리인 변경')}</button></div>
                 : <div className="gh-actions">
-                  <button onClick={() => go('schedule')}>{L('降園時間を変更', '하원 시간 변경')}</button><i />
+                  <button onClick={() => { go('schedule'); setSeg('pickup'); setSheet('time'); }}>{L('降園時間を変更', '하원 시간 변경')}</button><i />
                   <button onClick={() => { go('schedule'); setSeg('pickup'); setSheet('escort'); }}>{L('代理人を指定', '대리인 지정')}</button>
                 </div>}
             </section>
@@ -92,7 +91,7 @@ export default function GuardianApp({ state, act }) {
         ))}
         <i className="gtab-home" />
       </nav>
-      {tab === 'agents' && <GuardianAgents {...{ state, act, L, view, setView, extra, setExtra }} onScreen={setAsub} />}
+      {tab === 'agents' && <GuardianAgents {...{ state, act, L, view, setView }} onScreen={setAsub} />}
       {tab === 'history' && <GuardianHistory {...{ state, L, lang, first }} onScreen={setHsub} />}
       {tab === 'schedule' && <GuardianSchedule {...{ state, act, L, lang, first, seg, setSeg }} open={sheet} setOpen={setSheet} onScreen={setSub} />}
     </div>

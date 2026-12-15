@@ -6,13 +6,8 @@ import { validateAgent } from '@/lib/domain';
 const G = '/assets/fig/g/';
 const KEYS = ['name', 'kana', 'relation', 'phone', 'birthDate', 'occupation'];
 const EMPTY = { name: '', kana: '', relation: '', phone: '', birthDate: '', occupation: '' };
-// Figma S055·S056 목록의 사람 구성: 보호자(자분·パパ) + 대리인(미션 대리인들 + ファミサポ 미인증)
-const GUARDIANS = [
-  { relation: ['自分', '나'], name: '佐藤 美咲', kana: 'さとう みさき', photo: `${G}av-me.png` },
-  { relation: ['パパ', '아빠'], name: '矢野 葵', kana: 'やの あおい', photo: `${G}av-papa.png` },
-];
-// Figma S064(ファミサポ 상세) 값. 미션과 상관없는 사람이라 화면 안에서만 관리한다
-export const FAMISAPO = { id: 'fig-famisapo', name: '矢野 結衣', kana: 'やの ゆい', relation: 'ファミサポ (提供会員)', phone: '090-8823-1046', birthDate: '1974-06-22', occupation: '主婦', photo: `${G}av-famisapo.png`, verified: false };
+// 목록의 自分(보호자 본인). 나머지 사람(パパ·대리인)은 상태(state.agents)에서 온다 — lib/domain.js의 Figma 구성
+const ME = { relation: ['自分', '나'], name: '佐藤 美咲', kana: 'さとう みさき', photo: `${G}av-me.png` };
 
 // 날짜: 입력은 2004/08/21, 저장은 2004-08-21
 const toIso = (v) => { const m = String(v).trim().match(/^(\d{4})[/-](\d{1,2})[/-](\d{1,2})$/); return m ? `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}` : String(v).trim(); };
@@ -28,13 +23,10 @@ export const numFmt = (k, v) => {
   return [x.slice(0, 3), x.slice(3, 7), x.slice(7)].filter(Boolean).join('-'); // 090-1234-5678
 };
 
-// Figma S055·S063의 프로필 사진(대리인 관리 화면 안에서만 바꿔 보여 준다). 목록 순서도 Figma대로 叔母 → 祖母
-const FIG_PHOTO = { 'agent-aunt': `${G}av-ag1.png`, 'agent-grandma': `${G}av-ag2.png` };
-const FIG_ORDER = ['agent-aunt', 'agent-grandma'];
-const rank = (a) => { const i = FIG_ORDER.indexOf(a.id); return i < 0 ? FIG_ORDER.length : i; };
 
-export default function GuardianAgents({ state, act, L, view, setView, onScreen, extra, setExtra }) {
-  const agents = [...state.agents].sort((x, y) => rank(x) - rank(y)).concat(extra || []).map((a) => (FIG_PHOTO[a.id] ? { ...a, photo: FIG_PHOTO[a.id] } : a));
+export default function GuardianAgents({ state, act, L, view, setView, onScreen }) {
+  const agents = state.agents.filter((a) => a.kind !== 'guardian');
+  const guardians = state.agents.filter((a) => a.kind === 'guardian');
   const set = (patch) => setView((v) => ({ ...v, ...patch }));
   const [menu, setMenu] = useState(false);
   const [del, setDel] = useState(false); // 삭제 확인 모달
@@ -51,7 +43,7 @@ export default function GuardianAgents({ state, act, L, view, setView, onScreen,
   const STEP = {
     name: [L('代理人の名前は何ですか？', '대리인의 이름은 무엇인가요?'), L('本人確認書類と同じ漢字を入力してください', '신분증과 같은 한자로 입력해 주세요'), L('例) 山田 花子', '예) 山田 花子')],
     kana: [L('代理人の名前は何ですか？', '대리인의 이름은 무엇인가요?'), L('ひらがな, カタカナで入力してください', '히라가나, 가타카나로 입력해 주세요'), L('例) ヤマダ ハナコ', '예) ヤマダ ハナコ')],
-    relation: [L('お子さんとの関係は何ですか？', '아이와의 관계는 무엇인가요?'), L('ひらがな, カタカナで入力してください', '히라가나, 가타카나로 입력해 주세요'), L('例) 叔母、祖母、ベビーシッター', '예) 이모, 할머니, 베이비시터')],
+    relation: [L('お子さんとの関係は何ですか？', '아이와의 관계는 무엇인가요?'), L('お子さんから見た関係を入力してください', '아이 입장에서 본 관계를 입력해 주세요'), L('例) 叔母、祖母、ベビーシッター', '예) 이모, 할머니, 베이비시터')],
     phone: [L('電話番号は何ですか？', '전화번호는 무엇인가요?'), L('ご本人名義の番号を入力してください', '본인 명의 번호를 입력해 주세요'), L('例) 090-1234-5678', '예) 090-1234-5678')],
     birthDate: [L('代理人の生年月日はいつですか？', '대리인의 생년월일은 언제인가요?'), L('18歳以上のみ登録できます', '18세 이상만 등록할 수 있어요'), L('例) 1990/05/15', '예) 1990/05/15')],
     occupation: [L('代理人の職業は何ですか？', '대리인의 직업은 무엇인가요?'), L('緊急時の連絡確認に使います', '긴급 시 연락 확인에 써요'), L('例) 会社員', '예) 회사원')],
@@ -59,7 +51,7 @@ export default function GuardianAgents({ state, act, L, view, setView, onScreen,
   const EDIT = {
     name: [L('変更後の氏名を入力してください', '바꿀 이름을 입력해 주세요'), L('本人確認書類と同じ漢字を入力してください', '신분증과 같은 한자로 입력해 주세요')],
     kana: [L('変更後のふりがなを入力してください', '바꿀 후리가나를 입력해 주세요'), L('氏名の読み方を入力してください', '이름 읽는 법을 입력해 주세요')],
-    relation: [L('変更後のふりがなを入力してください', '바꿀 후리가나를 입력해 주세요'), L('お子さまから見た関係を選んでください', '아이 입장에서 본 관계를 골라 주세요')], // Figma S065 그대로
+    relation: [L('変更後の続柄を入力してください', '바꿀 관계를 입력해 주세요'), L('お子さまから見た関係を入力してください', '아이 입장에서 본 관계를 입력해 주세요')],
     phone: [L('新しい電話番号を入力してください', '새 전화번호를 입력해 주세요'), L('ご本人名義の電話番号を入力してください', '본인 명의 전화번호를 입력해 주세요')],
     birthDate: [L('変更後の生年月日を選んでください', '바꿀 생년월일을 골라 주세요'), L('本人確認書類と同じ日付を選んでください', '신분증과 같은 날짜를 골라 주세요')],
     occupation: [L('変更後の職業を入力してください', '바꿀 직업을 입력해 주세요'), L('園に共有する職業を入力してください', '원에 공유할 직업을 입력해 주세요')],
@@ -240,7 +232,7 @@ export default function GuardianAgents({ state, act, L, view, setView, onScreen,
 
   // ─── 상세·수정 ───
   if (view.name === 'detail' || view.name === 'edit') {
-    const a = agents.find((x) => x.id === view.id);
+    const a = state.agents.find((x) => x.id === view.id);
     if (!a) return null;
     if (view.name === 'edit') {
       const k = view.field; const v = NUM[k] && view.value !== a[k] && view.value !== toSlash(a[k]) ? numFmt(k, view.value) : view.value;
@@ -248,7 +240,7 @@ export default function GuardianAgents({ state, act, L, view, setView, onScreen,
       const err = errOf(data, k);
       const changed = (k === 'birthDate' ? toIso(v) : v.trim()) !== a[k];
       const ok = changed && String(v).trim() && !err;
-      const save = async () => { if (!ok) return; if (a.id === extra?.id) { setExtra((x) => ({ ...x, [k]: k === 'birthDate' ? toIso(v) : v.trim() })); setView({ name: 'detail', id: a.id }); return; } if (await act('update_agent', { id: a.id, [k]: k === 'birthDate' ? toIso(v) : v.trim() })) setView({ name: 'detail', id: a.id }); };
+      const save = async () => { if (!ok) return; if (await act('update_agent', { id: a.id, [k]: k === 'birthDate' ? toIso(v) : v.trim() })) setView({ name: 'detail', id: a.id }); };
       return (
         <div className="ga">
           {back(() => setView({ name: 'detail', id: a.id }))}
@@ -277,7 +269,7 @@ export default function GuardianAgents({ state, act, L, view, setView, onScreen,
               <div className="gmodal-in">
                 <div className="gmodal-t"><h2>{L('代理人を削除しますか？', '대리인을 삭제할까요?')}</h2><p>{L(`${a.relation.split(' (')[0]}（${a.name}）のQRコードは使えなくなり、お迎えもできなくなります`, `${a.relation.split(' (')[0]}(${a.name})의 QR 코드를 더 쓸 수 없고 데리러 갈 수도 없어요`)}</p></div>
                 <button className="gmodal-cta red" onClick={async () => {
-                  if (a.id === extra?.id) setExtra(null); else if (!(await act('remove_agent', { id: a.id }))) return;
+                  if (!(await act('remove_agent', { id: a.id }))) return;
                   setDel(false); setView({ name: 'list' });
                 }}>{L('削除する', '삭제하기')}</button>
               </div>
@@ -290,7 +282,7 @@ export default function GuardianAgents({ state, act, L, view, setView, onScreen,
   }
 
   // ─── 목록(S055·S056) ───
-  const total = GUARDIANS.length + agents.length;
+  const total = 1 + state.agents.length;
   const pending = agents.filter((x) => !isVerified(x)).length;
   const verified = total - pending;
   return (
@@ -308,7 +300,8 @@ export default function GuardianAgents({ state, act, L, view, setView, onScreen,
         <section className="gal-list">
           <h2>{L('代理人一覧', '대리인 목록')}</h2>
           <div className="grp"><small>{L('保護者', '보호자')}</small>
-            {GUARDIANS.map((g) => <div key={g.name} className="gal-row"><img className="av" src={g.photo} alt="" /><p><b>{L(...g.relation)}</b><small>{g.name} ({g.kana})</small></p><img src={`${G}row-chev.svg`} alt="" /></div>)}
+            <div className="gal-row"><img className="av" src={ME.photo} alt="" /><p><b>{L(...ME.relation)}</b><small>{ME.name} ({ME.kana})</small></p><img src={`${G}row-chev.svg`} alt="" /></div>
+            {guardians.map((g) => <div key={g.id} className="gal-row"><img className="av" src={g.photo} alt="" /><p><b>{g.relation}</b><small>{g.name} ({g.kana})</small></p><img src={`${G}row-chev.svg`} alt="" /></div>)}
           </div>
           <div className="grp"><small>{L('代理人', '대리인')}</small>
             {agents.map((a) => (
