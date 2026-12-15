@@ -145,3 +145,16 @@ h1,h2,h3,p{margin:0 0 8px}
 .mission-kiosk .mission-done-btn{min-height:88px;font-size:32px;border-radius:20px;margin-top:16px}.mission-kiosk .mission-pill{font-size:28px;padding:18px 32px}
 .mission-kiosk .mission-card.celebrate{padding:20px}.mission-kiosk .mission-frog{font-size:80px}.mission-kiosk .mission-done-text{font-size:40px}
 .mission-teacher{width:560px;bottom:28px}.mission-teacher .mission-body{font-size:17px}
+/* 진행자 메시지: 화면 밖 옆(또는 아래) 패널 */
+.side{position:fixed;z-index:45;background:#fff;box-shadow:0 0 0 1px var(--line);display:flex;flex-direction:column}
+.side-right{top:0;right:0;bottom:0;padding:48px 16px 16px}
+.side-bottom{left:0;right:0;bottom:0;padding:10px 16px}
+.chat{display:flex;flex-direction:column;min-height:0;flex:1}
+.chat h2{margin:0 0 10px;font-size:14px;color:var(--mint-d)}
+.chat-list{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+.chat-list p{margin:0;word-break:normal;line-break:strict;padding:10px 12px;border-radius:4px 14px 14px 14px;background:var(--bg);font-size:15px;line-height:1.5;transition:background .6s,box-shadow .6s}
+.chat-list p.fresh{background:#fef7df;box-shadow:0 0 0 2px var(--mint);animation:chat-in .35s ease-out}
+.chat-list time{display:block;margin-top:2px;font-size:11px;color:var(--sub)}
+@keyframes chat-in{from{opacity:0;transform:translateY(6px)}}
+.side-bottom .chat h2{margin-bottom:6px}
+.chat-sent p{margin:4px 0;font-size:13px}.chat-sent time{color:var(--sub);margin-right:6px}

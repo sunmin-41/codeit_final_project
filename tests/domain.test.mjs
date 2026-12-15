@@ -117,3 +117,12 @@ test('미션 넘기기: 미완료는 거부, 한 번에 한 칸, 마지막은 �
   await st.score(await st.get(p.id), 'P3', { outcome: 'assisted' });
   assert.ok((await st.events(p.id)).some((e) => e.type === 'task_score' && e.task === 'P3'));
 });
+
+test('진행자 메시지: 빈 메시지 거부, 300자 제한, 순서대로', async () => {
+  const st = await temp();
+  const s = await st.get((await st.create('P1')).id);
+  await assert.rejects(st.chat(s, '  '), { code: 'empty_message' });
+  await st.chat(s, '一つ目'); await st.chat(s, 'x'.repeat(400));
+  const m = await st.messages(s.id);
+  assert.deepEqual(m.map((x) => x.text.length), [3, 300]);
+});

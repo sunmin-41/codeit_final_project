@@ -7,12 +7,16 @@ import { Player, Heatmap } from '@/components/Recording';
 import { TASKS, IMPORTANCE } from '@/lib/domain';
 import texts from '@/lib/texts.json';
 
+// 자주 쓰는 문장(일본어 화면). 누르면 입력칸에 채워지고, 보내기는 따로 누른다.
+const QUICK = ['少々お待ちください。', '画面の中に、手がかりになりそうな表示はありますか。', 'ありがとうございます。そのまま続けてください。'];
+
 export default function SessionPage({ params }) {
   const { id } = use(params);
   const { L, lang } = useLang();
   const [data, setData] = useState(null); const [events, setEvents] = useState([]);
   const [tab, setTab] = useState('live'); const [task, setTask] = useState('');
   const [hint, setHint] = useState(''); const [link, setLink] = useState(''); const [message, setMessage] = useState('');
+  const [chat, setChat] = useState('');
   const blank = { outcome: 'independent', safety: '', understanding: '', note: '' };
   const [score, setScore] = useState(blank); const [scoreTask, setScoreTask] = useState('');
   const busy = useRef(false); const again = useRef(false); const cursor = useRef(0);
@@ -69,6 +73,14 @@ export default function SessionPage({ params }) {
           {tab === 'heat' && <Heatmap key={viewTask} events={recorded} role={s.role} />}
         </div>
         <aside>
+          <section className="card chat-admin"><h3>{L('参加者へメッセージ', '참가자에게 메시지')}</h3>
+            <p className="muted">{L('参加者の画面の横に表示されます（画面は隠しません）', '참가자 화면 옆에 표시됩니다 (화면을 가리지 않음)')}</p>
+            <div className="chat-sent">{data.events.filter((e) => e.type === 'chat').slice(-5).map((e) => <p key={e.id}><time>{new Date(e.at).toLocaleTimeString()}</time> {e.detail.text}</p>)}</div>
+            <div className="chips">{QUICK.map((q) => <button key={q} onClick={() => setChat(q)}>{q}</button>)}</div>
+            <form className="controls" onSubmit={(e) => { e.preventDefault(); if (!chat.trim()) return; send({ op: 'chat', text: chat }); setChat(''); }}>
+              <input value={chat} onChange={(e) => setChat(e.target.value)} maxLength={300} placeholder={L('メッセージ（Enterで送信）', '메시지 (Enter로 보내기)')} />
+              <button className="btn sm" disabled={!chat.trim()}>{L('送信', '보내기')}</button>
+            </form></section>
           <section className="card"><h3>{L('テスト用の番号（参加者に伝える）', '테스트용 번호 (참가자에게 알려주기)')}</h3><p>PIN <b>{s.secrets.pin}</b> · CODE <b>{s.secrets.code}</b></p></section>
           <section className="card"><h3>{L('課題の進行', '과업 진행')} · {m.finished ? texts[lang]['mission.adminFinished'] : `${L('ミッション', '미션')} ${m.index + 1} / ${m.total}`}</h3>
             <p className="muted">{m.finished ? '' : m.complete ? L('完了を確認。参加者画面で次へ進みます', '완료 확인됨. 참가자 화면이 다음으로 넘어갑니다') : m.selfReport ? L('参加者が「確認できました」を押すと次へ', '참가자가 \'확인했어요\'를 누르면 다음으로') : s.task === 'P3' ? L('代理操作で引き渡しを完了すると、参加者に「確認できました」が表示されます', '대행으로 인계를 완료하면 참가자에게 \'확인했어요\' 버튼이 나타납니다') : s.task === 'A4' ? L('未登録画面で職員を呼ぶか「確認できました」で次へ', '미등록 화면에서 직원 호출 또는 \'확인했어요\'로 다음으로') : L('完了すると参加者画面で自動的に次へ', '완료하면 참가자 화면이 자동으로 다음으로')}</p>

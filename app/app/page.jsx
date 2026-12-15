@@ -8,6 +8,7 @@ import GuardianApp from '@/components/GuardianApp';
 import KioskApp from '@/components/KioskApp';
 import TeacherApp from '@/components/TeacherApp';
 import Mission from '@/components/Mission';
+import Chat from '@/components/Chat';
 
 const ROLES = { guardian: [GuardianApp, 402, 874], kiosk: [KioskApp, 1080, 1920], teacher: [TeacherApp, 1210, 834] };
 
@@ -45,7 +46,8 @@ export default function ParticipantPage() {
   };
   return (
     <>
-      <Stage ref={stage} w={w} h={h}>
+      {/* 메시지가 처음 오면 옆 패널 자리를 만들고, 그 뒤로는 계속 둔다(화면 크기가 자꾸 바뀌지 않게) */}
+      <Stage ref={stage} w={w} h={h} side={me.messages?.length ? <Chat messages={me.messages} /> : null}>
         <App key={me.task} state={me.state} act={act} />
         <Mission role={me.role} mission={me.state.mission} onNext={next} />
         {toast && <div className="toast" role="alert">{toast}</div>}
