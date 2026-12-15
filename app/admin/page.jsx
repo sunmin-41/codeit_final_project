@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { api } from '@/components/api';
 import { LangSwitch, useLang } from '@/components/Lang';
 import { Heatmap } from '@/components/Recording';
-import { TASKS } from '@/lib/domain';
+import { TASKS, ROLE_NAMES } from '@/lib/domain';
 import HintReport from '@/components/HintReport';
 
 export default function Admin() {
@@ -43,13 +43,13 @@ export default function Admin() {
       <LangSwitch className="right" /><h1>{L('UTセッション', 'UT 세션')}</h1>
       {noDb && <p className="error">{L('データベース(Turso)が接続されていません。', '데이터베이스(Turso)가 연결되지 않았습니다.')}</p>}
       <section className="card controls">
-        <select value={task} onChange={(e) => setTask(e.target.value)} aria-label="task">{Object.entries(TASKS).map(([r, ts]) => <optgroup key={r} label={r}>{ts.map((t) => <option key={t}>{t}</option>)}</optgroup>)}</select>
+        <select value={task} onChange={(e) => setTask(e.target.value)} aria-label="task">{Object.entries(TASKS).map(([r, ts]) => <optgroup key={r} label={L(...ROLE_NAMES[r])}>{ts.map((t) => <option key={t}>{t}</option>)}</optgroup>)}</select>
         <input value={label} onChange={(e) => setLabel(e.target.value)} placeholder={L('参加者番号', '참가자 번호')} />
         <button className="btn sm" onClick={create}>{L('セッション作成', '세션 만들기')}</button>
         {link && <p className="link">{L('参加者リンク（この場でのみ表示）', '참가자 링크 (지금만 표시)')}: <code>{link}</code></p>}
       </section>
       <section className="card"><table><thead><tr>{[L('参加者', '참가자'), L('役割', '역할'), L('課題', '과업'), L('状態', '상태'), L('画面記録', '화면 기록'), ''].map((x, i) => <th key={i}>{x}</th>)}</tr></thead>
-        <tbody>{(sessions || []).map((s) => <tr key={s.id}><td>{s.label || s.id.slice(0, 6)}</td><td>{s.role}</td><td>{s.task}</td><td>{s.status}{s.running ? '' : ' · done'}</td>
+        <tbody>{(sessions || []).map((s) => <tr key={s.id}><td>{s.label || s.id.slice(0, 6)}</td><td>{ROLE_NAMES[s.role] ? L(...ROLE_NAMES[s.role]) : s.role}</td><td>{s.task}</td><td>{s.status}{s.running ? '' : ' · done'}</td>
           <td>{s.consentRecord === null ? L('案内前', '안내 전') : s.consentRecord ? L('同意', '동의') : L('画面記録未同意', '화면 기록 미동의')}</td><td className="row-actions"><Link className="btn sm ghost" href={`/admin/sessions/${s.id}`}>{L('開く', '열기')}</Link><button className="btn sm ghost danger" onClick={() => remove(s)}>{L('削除', '삭제')}</button></td></tr>)}</tbody></table></section>
       <section className="card"><h2>💡 {L('ヒントまとめ（全セッション）', '힌트 모아보기 (전체 세션)')}</h2><HintReport key={hintKey} /></section>
       <section className="card"><h2>{L('全参加者のヒートマップ', '전체 참가자 히트맵')}</h2>

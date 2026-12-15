@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { api } from './api';
 import { useLang } from './Lang';
-import { TASKS } from '@/lib/domain';
+import { TASKS, ROLE_NAMES } from '@/lib/domain';
 
 export default function HintReport() {
   const { L } = useLang();
@@ -22,7 +22,7 @@ export default function HintReport() {
   return (
     <>
       <div className="controls">
-        <select value={role} onChange={(e) => pick(setRole, e.target.value, [setTask, setScreen])} aria-label="role"><option value="">{L('全役割', '전체 역할')}</option>{Object.keys(TASKS).map((r) => <option key={r}>{r}</option>)}</select>
+        <select value={role} onChange={(e) => pick(setRole, e.target.value, [setTask, setScreen])} aria-label="role"><option value="">{L('全役割', '전체 역할')}</option>{Object.keys(TASKS).map((r) => <option key={r} value={r}>{L(...ROLE_NAMES[r])}</option>)}</select>
         <select value={task} onChange={(e) => pick(setTask, e.target.value, [setScreen])} aria-label="task"><option value="">{L('全課題', '전체 과업')}</option>{(role ? TASKS[role] : Object.values(TASKS).flat()).map((t) => <option key={t}>{t}</option>)}</select>
         <select value={screen} onChange={(e) => setScreen(e.target.value)} aria-label="screen"><option value="">{L('全画面', '전체 화면')}</option>{screens.map((x) => <option key={x} value={x}>{x || L('画面不明', '화면 모름')}</option>)}</select>
         <button className="btn sm ghost" onClick={load}>{L('更新', '새로고침')}</button>
