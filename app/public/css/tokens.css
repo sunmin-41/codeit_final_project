@@ -1,0 +1,84 @@
+/* Bujikaeru design tokens — transcribed from the 2026-12-14 boards */
+:root {
+  /* Palette */
+  --bujikaeru-primary-500: #12B886;
+  --bujikaeru-primary-400: #65D1B0;
+  --bujikaeru-primary-300: #8CE9C6;
+  --bujikaeru-primary-200: #B7F3DC;
+  --bujikaeru-primary-100: #EFF8F5;
+  --bujikaeru-primary-50: #F8FDFB;
+
+  --bujikaeru-gray-100: #F2F4F6;
+  --bujikaeru-gray-200: #E5E8EB;
+  --bujikaeru-gray-300: #D1D6DB;
+  --bujikaeru-gray-400: #B0B8C1;
+  --bujikaeru-gray-450: #9EA7B1;
+  --bujikaeru-gray-500: #8B95A1;
+  --bujikaeru-gray-600: #6B7684;
+  --bujikaeru-gray-700: #4E5968;
+  --bujikaeru-gray-800: #333D4B;
+  --bujikaeru-gray-900: #191F28;
+  --bujikaeru-white: #FFFFFF;
+
+  --bujikaeru-red-500: #E35C57;
+  --bujikaeru-red-600: #DD0707;
+  --bujikaeru-blue-500: #5788E3;
+  --bujikaeru-orange-500: #E3A957;
+
+  /* Semantic theme tokens (use these on screens, not the palette) */
+  --bujikaeru-color-brand-primary: var(--bujikaeru-primary-500);
+  --bujikaeru-color-text-primary: var(--bujikaeru-gray-900);
+  --bujikaeru-color-text-brand: var(--bujikaeru-primary-500);
+  --bujikaeru-color-text-value: var(--bujikaeru-gray-800);
+  --bujikaeru-color-text-button: var(--bujikaeru-gray-700);
+  --bujikaeru-color-text-secondary: var(--bujikaeru-gray-600);
+  --bujikaeru-color-text-tertiary: var(--bujikaeru-gray-500);
+  --bujikaeru-color-text-calendar: var(--bujikaeru-gray-450);
+  --bujikaeru-color-text-placeholder: var(--bujikaeru-gray-400);
+  --bujikaeru-color-text-disabled: var(--bujikaeru-gray-300);
+  --bujikaeru-color-text-tabbar: var(--bujikaeru-gray-900);
+  --bujikaeru-color-bg-surface: var(--bujikaeru-white);
+  --bujikaeru-color-bg-page: var(--bujikaeru-gray-100);
+  --bujikaeru-color-bg-banner: var(--bujikaeru-primary-100);
+  --bujikaeru-color-bg-disabled: var(--bujikaeru-gray-200);
+  --bujikaeru-color-line-default: var(--bujikaeru-gray-100);
+  --bujikaeru-color-line-timeline: var(--bujikaeru-gray-200);
+  --bujikaeru-color-line-avatar: var(--bujikaeru-primary-300);
+  --bujikaeru-color-icon-chevron: var(--bujikaeru-gray-400);
+  --bujikaeru-color-icon-dot: var(--bujikaeru-primary-200);
+  --bujikaeru-color-icon-badge: var(--bujikaeru-red-600);
+  --bujikaeru-color-status-required: var(--bujikaeru-red-500);
+  --bujikaeru-color-calendar-guardian1: var(--bujikaeru-blue-500);
+  --bujikaeru-color-calendar-guardian2: var(--bujikaeru-red-500);
+  --bujikaeru-color-calendar-guardian3: var(--bujikaeru-orange-500);
+
+  /* Spacing */
+  --bujikaeru-spacing-4: 4px;
+  --bujikaeru-spacing-6: 6px;
+  --bujikaeru-spacing-8: 8px;
+  --bujikaeru-spacing-10: 10px;
+  --bujikaeru-spacing-12: 12px;
+  --bujikaeru-spacing-14: 14px;
+  --bujikaeru-spacing-16: 16px;
+  --bujikaeru-spacing-20: 20px;
+  --bujikaeru-spacing-24: 24px;
+  --bujikaeru-spacing-32: 32px;
+
+  /* Radius by component height */
+  --bujikaeru-radius-xsmall: 6px;  /* container 32-40: segment, badge, tag */
+  --bujikaeru-radius-small: 8px;   /* container 44-52: banner, input, chip */
+  --bujikaeru-radius-medium: 12px; /* container 60-80: CTA, notice image */
+  --bujikaeru-radius-large: 16px;  /* container 96+: card, sheet, popup */
+  --bujikaeru-radius-full: 50%;    /* avatar, dot, pill, indicator */
+
+  /* Fixed heights */
+  --bujikaeru-height-list-row: 44px;
+  --bujikaeru-height-card-tab: 44px;
+  --bujikaeru-height-avatar-segment: 40px;
+  --bujikaeru-height-cta: 60px;
+  --bujikaeru-height-tabbar-icon: 24px;
+
+  /* Typography: Noto Sans JP only, line-height 150% */
+  --bujikaeru-font-family: "Noto Sans JP", sans-serif;
+  --bujikaeru-line-height: 1.5;
+}

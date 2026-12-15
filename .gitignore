@@ -1,0 +1,24 @@
+# 비밀 정보
+.env
+.env.*
+!.env.example
+.admin-temp-password
+*password*
+*.pem
+*.key
+
+# 테스트 데이터(참가자 기록)
+data/
+*.db
+*.db-*
+*.sqlite
+
+# 설치·빌드 결과
+node_modules/
+.next/
+
+# 백업, 따로 관리하는 저장소
+app_public_backup_*/
+next-app/
+
+.DS_Store

@@ -1,0 +1,15 @@
+{
+  "description": "Bujikaeru remote UT web system (guardian / kiosk / teacher / admin)",
+  "engines": {
+    "node": ">=24"
+  },
+  "name": "bujikaeru-ut-app",
+  "private": true,
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test tests/app.test.mjs",
+    "pilot": "node scripts/pilot.mjs --report docs/pilot-report.md"
+  },
+  "type": "module",
+  "version": "1.0.0"
+}
