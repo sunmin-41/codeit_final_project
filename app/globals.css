@@ -251,3 +251,107 @@ h1,h2,h3,p{margin:0 0 8px}
 .kstats{font-weight:400;color:#4e5968;line-height:1.4}.kstats div{display:flex;flex-direction:column;gap:24px}.kstats b{font-weight:700;color:#191f28}
 .kstats .ksep{flex:none;width:4px;height:169px;background:#e5e8eb}
 .k-sub.nowrap{white-space:pre;display:flex;flex-direction:column;align-items:center}
+
+/* ── 보호자 앱 (Figma 402×874) ── 공통: 상태바 · 하단 탭 */
+.g{font-family:'Noto Sans JP',sans-serif;color:#191f28}
+.gsb{position:absolute;left:0;top:0;width:402px;height:43px;padding-top:21px;box-sizing:border-box;display:flex;align-items:center;z-index:3}
+.gsb>span{flex:1;padding:0 6px 0 16px;text-align:center;font:590 17px/22px -apple-system,'SF Pro',system-ui,sans-serif}
+.gsb>i{width:124px;height:10px}.gsb>div{flex:1;display:flex;gap:7px;align-items:center;justify-content:center;padding:0 16px 0 6px}
+.gsb img:nth-child(1){width:19.2px;height:12.226px}.gsb img:nth-child(2){width:17.142px;height:12.328px}.gsb img:nth-child(3){width:27.328px;height:13px}
+.gtab{position:absolute;left:0;bottom:0;width:402px;box-sizing:border-box;display:flex;padding:12px 0 42px;background:#fff;border-top:1px solid #f2f4f6;z-index:3}
+.gtab button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:0;border:0;background:none;font-size:12px;font-weight:500;line-height:1.5;color:#191f28}
+.gtab button:first-child{font-weight:700}.gtab button.on{color:#12b886}.gtab img{width:24px;height:24px}
+.gtab-home{position:absolute;left:171px;top:80px;width:60px;height:6px;border-radius:100px;background:#191f28}
+/* 홈 S033 */
+.ghd{position:absolute;left:0;top:43px;width:402px;height:54px;box-sizing:border-box;padding:16px 20px 8px;display:flex;align-items:center;justify-content:space-between;background:#f2f4f6;z-index:2}
+.ghd b{display:flex;align-items:center;gap:2px;font-size:16px;font-weight:700;line-height:1.5}.ghd b img{width:24px;height:24px}
+.ghd span{display:flex;gap:12px}.ghd span img{width:30px;height:30px}
+.g-scroll.is-home{top:99px;height:676px;padding:0;background:#f2f4f6}
+.gh{position:relative;padding:93px 20px 24px}
+.gh-bubble{position:absolute;left:34px;top:0;width:323px;height:122px;pointer-events:none}
+.gh-bubble-bg{position:absolute;left:92px;top:-2px;width:233px;height:73px}
+.gh-frog{position:absolute;left:0;top:21px;width:99px;height:101px;overflow:hidden}.gh-frog img{position:absolute;left:-6.59%;top:-218.54%;width:505.26%;height:328.21%;max-width:none}
+.gh-bubble p{position:absolute;left:115px;top:13px;margin:0;white-space:pre;font-size:14px;font-weight:500;line-height:1.5;color:#523a23}.gh-bubble p b{font-weight:700}
+.gh-card,.gh-notice{position:relative;width:362px;background:#fff;border-radius:16px;filter:drop-shadow(0 0 1px #dfe2e933)}
+.gh-tabs{display:flex;padding:0 20px;border-bottom:1px solid #f2f4f6}
+.gh-tabs button{position:relative;padding:12px 8px 8px;border:0;background:none;font-size:16px;font-weight:500;line-height:1.5;color:#6b7684}
+.gh-tabs button.on{font-weight:700;color:#12b886}.gh-tabs button.on::after{content:'';position:absolute;left:0;top:43px;width:48px;height:2px;border-radius:100px 100px 0 0;background:#12b886}
+.gh-body{position:relative;display:flex;flex-direction:column;gap:12px;padding:20px 20px 0}
+.gh-head{display:flex;align-items:center;gap:4px}
+.gh-daycare{position:relative;width:58px;height:58px;flex:none}.gh-daycare>div{position:absolute;left:4.833px;top:3.867px;width:48.333px;height:48.333px;overflow:hidden}
+.gh-daycare img{position:absolute;left:-27.34%;top:-28.78%;width:157.89%;height:157.89%;max-width:none}
+.gh-head small{display:block;font-size:12px;font-weight:500;line-height:1.5;color:#6b7684}
+.gh-head h2{margin:4px 0 0;font-size:20px;font-weight:700;line-height:1.5;color:#191f28;white-space:nowrap}.gh-head h2 em{font-style:normal;color:#12b886}
+.gh-line{list-style:none;margin:0;padding:0;height:91px;display:flex;flex-direction:column;gap:14px}
+.gh-line li{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:500;line-height:1.5}.gh-line img{width:16px;height:16px}
+.gh-line time{width:38px;text-align:center;color:#9ea7b1}.gh-line span{margin-left:-2px;color:#191f28;white-space:nowrap}
+.gh-tl{position:absolute;left:27.75px;width:.5px;height:21px}.gh-tl.a{top:111px}.gh-tl.b{top:148px}
+.gh-msg{display:flex;align-items:center;gap:10px;height:44px;padding:12px;border:0;border-radius:8px;background:#eff8f5;font-size:14px;font-weight:500;line-height:1.5;color:#6b7684;text-align:left}
+.gh-msg span{flex:1;white-space:nowrap}.gh-msg b{font-weight:700;color:#12b886}.gh-msg img{width:24px;height:24px}
+.gh-actions{display:flex;align-items:center;gap:10px;height:60px;margin-top:20px;padding:20px;box-sizing:border-box;border-top:1px solid #f2f4f6;border-radius:0 0 16px 16px}
+.gh-actions button{flex:1;padding:0;border:0;background:none;font-size:14px;font-weight:700;line-height:1.5;color:#6b7684}.gh-actions i{width:1px;height:40px;background:#f2f4f6}
+.gh-notice{margin-top:12px;padding:20px;box-sizing:border-box;display:flex;flex-direction:column;gap:16px}
+.gh-notice small{font-size:12px;font-weight:500;line-height:1.5;color:#6b7684;margin-bottom:-4px}
+.gh-notice-img{position:relative;height:152px;border-radius:10px;overflow:hidden}
+.gh-notice-img>div{position:absolute;left:0;top:-138.5px;width:322px;height:429px}
+.gh-notice-img img{position:absolute;left:0;top:32.43%;width:100%;height:100.08%}.gh-notice-img i{position:absolute;inset:0;background:#00000033}
+.gh-notice-text{display:flex;flex-direction:column;align-items:center;gap:12px}
+.gh-notice-text .nt{align-self:stretch;display:flex;align-items:center;gap:4px;margin:0;font-size:14px;font-weight:500;line-height:1.5;white-space:nowrap}.gh-notice-text .nt img{width:6px;height:6px}
+.gh-notice-text .d{align-self:stretch;margin:-8px 0 0;height:36px;overflow:hidden;font-size:12px;font-weight:400;line-height:1.5;color:#8b95a1;white-space:pre-wrap}
+.gh-notice-text .hl{width:100%;height:1px}.gh-notice-text .more{margin:0;font-size:16px;font-weight:500;line-height:1.5;color:#6b7684}
+.g.is-home{background:#f2f4f6}
+.gh-actions.off button{color:#d1d6db}
+/* 홈은 대부분 화면의 규칙(S032)으로 통일: 헤더 상하 10px, 말풍선 y105, 카드 y198, 알림 이미지 어둡게 처리 없음, 시각 왼쪽 정렬 */
+.ghd{height:50px;padding:10px 20px}.g-scroll.is-home{top:93px;height:682px}.gh{padding-top:105px}.gh-bubble{top:12px}.gh-notice-img i{display:none}.gh-line time{text-align:left}
+/* 등하원 관리 S001/S007 · 대리인 변경 시트 S013/S016 · 최종 확인 S030/S031 */
+.g.is-schedule{background:#f2f4f6}
+.gsh{position:absolute;left:0;top:0;width:402px;height:103px;box-sizing:border-box;padding:53px 20px 10px;display:flex;align-items:center;justify-content:space-between;background:#fff;z-index:2}
+.gsh b{display:flex;align-items:center;gap:2px;font-size:16px;font-weight:700;line-height:1.5}.gsh b img{width:24px;height:24px}
+.gs-toggle{display:flex;width:130px;height:40px;box-sizing:border-box;padding:4px;border-radius:6px;background:#e5e8eb}
+.gs-toggle i{flex:1;display:flex;align-items:center;justify-content:center;border-radius:6px;font-style:normal;font-size:14px;font-weight:500;line-height:1.5;color:#6b7684}.gs-toggle i.on{background:#fff;color:#191f28}
+.gs{position:absolute;left:0;top:103px;width:402px;display:flex;flex-direction:column;gap:12px}
+.gs-cal{display:flex;flex-direction:column;align-items:center;gap:16px;padding:24px 24px 16px;background:#fff}
+.gs-grid{position:relative;width:362px;display:flex;flex-direction:column;gap:12px;padding-bottom:6px}
+.gs-month{display:flex;align-items:center;justify-content:center;gap:4px}.gs-month img{width:24px;height:24px}.gs-month b{width:100px;text-align:center;font-size:14px;font-weight:700;line-height:1.5}
+.gs-week,.gs-days{display:flex;justify-content:space-between}
+.gs-week{margin-bottom:-4px}.gs-week span{width:40px;text-align:center;font-size:14px;font-weight:500;line-height:1.5;color:#9ea7b1}
+.gs-days span{position:relative;width:40px;height:40px;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:500;line-height:1.5;color:#8b95a1;overflow:hidden}
+.gs-days em{position:relative;font-style:normal}.gs-days .x{color:#d1d6db}.gs-days .f{color:#4e5968}.gs-days .sel{color:#fff}
+.gs-days .sel img{position:absolute;left:4px;top:2px;width:32px;height:32px}
+.gs-dot{position:absolute;top:105px;width:6px;height:6px;border-radius:50%}.gs-dot.red{left:124px;background:#e35c57}.gs-dot.org{left:285px;background:#e3a957}
+.gs-legend{width:362px;display:flex;justify-content:center;gap:16px}
+.gs-legend span{display:flex;align-items:center;gap:8px;font-family:Pretendard,'Noto Sans JP',sans-serif;font-size:12px;font-weight:500;color:#8b95a1;white-space:nowrap}
+.gs-legend i{width:6px;height:6px;border-radius:50%}.gs-legend .blue{background:#5788e3}.gs-legend .red{background:#e35c57}.gs-legend .org{background:#e3a957}
+.gs-more{width:24px;height:24px}
+.gs-card{height:439px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:20px;padding-bottom:12px;background:#fff}
+.gs-card .gh-tabs{align-self:stretch;height:46px;box-sizing:border-box;align-items:center}
+.gs-body{width:362px;display:flex;flex-direction:column;gap:16px}
+.gs-head{display:flex;flex-direction:column;gap:4px}.gs-head small{font-size:12px;font-weight:500;line-height:1.5;color:#6b7684}
+.gs-head h2{display:flex;gap:4px;margin:0;font-size:20px;font-weight:700;line-height:1.5;color:#191f28}.gs-head em{font-style:normal;color:#12b886}
+.gs-rows{display:flex;flex-direction:column;gap:20px}
+.gs-row{display:flex;align-items:center;justify-content:space-between;font-size:14px;line-height:1.5}
+.gs-row span{font-weight:500;color:#8b95a1}.gs-row b{display:flex;align-items:center;font-weight:500;color:#8b95a1}.gs-row b.on{font-weight:700;color:#191f28}.gs-row img{width:24px;height:24px}
+.gs-cta{position:absolute;left:20px;top:588px;width:362px;height:52px;border:0;border-radius:8px;background:#12b886;font-size:16px;font-weight:700;line-height:1.5;color:#fff}
+.gs-cta:disabled{background:#e5e8eb;color:#8b95a1}
+.gdim{position:absolute;inset:0;background:#16161699;z-index:10}
+.gsheet{position:absolute;left:0;bottom:0;width:402px;box-sizing:border-box;padding:16px 20px 32px;display:flex;flex-direction:column;align-items:center;gap:24px;border-radius:16px 16px 0 0;background:#fff}
+.gsheet .handle,.gmodal .handle{width:40px;height:5px}
+.gsheet-list{align-self:stretch;display:flex;flex-direction:column;gap:24px}
+.gsheet-list h2{margin:0;font-size:20px;font-weight:700;line-height:1.5;color:#191f28}
+.gsheet-p{display:flex;align-items:center;gap:13px;padding:0;border:0;background:none;text-align:left}
+.gsheet-p .ph{width:52px;height:52px;border-radius:50%;object-fit:cover}
+.gsheet-p span{flex:1;display:flex;flex-direction:column;gap:8px}.gsheet-p b{font-size:16px;font-weight:500;line-height:1.5;color:#191f28}.gsheet-p small{font-size:14px;font-weight:500;line-height:1.5;color:#6b7684}
+.gsheet-p .ck{width:24px;height:24px}
+.gsheet-add{display:flex;align-items:center;gap:13px;font-size:16px;font-weight:500;line-height:1.5;color:#4e5968}
+.gsheet-add i{position:relative;width:52px;height:52px;border-radius:26px;background:#e5e8eb}.gsheet-add img{position:absolute;left:14px;top:14px;width:24px;height:24px}
+.gsheet-cta{width:362px;height:52px;border:0;border-radius:8px;background:#12b886;font-family:Pretendard,'Noto Sans JP',sans-serif;font-size:17px;font-weight:700;color:#fff}
+.gmodal{position:absolute;left:10px;top:627.5px;transform:translateY(-50%);width:382px;box-sizing:border-box;padding:16px 24px 22px;display:flex;flex-direction:column;align-items:center;gap:24px;border-radius:16px;background:#fff}
+.gmodal-in{align-self:stretch;display:flex;flex-direction:column;gap:50px}
+.gmodal-t h2{margin:0 0 8px;font-size:20px;font-weight:700;line-height:1.5;color:#191f28}.gmodal-t p{margin:0;font-size:16px;font-weight:500;line-height:1.5;color:#8b95a1}
+.gmodal-items{display:flex;flex-direction:column;gap:30px;margin-top:-26px}
+.gmodal-items>div{display:flex;align-items:center;gap:8px}
+.gmodal-items span{flex:1;display:flex;flex-direction:column;gap:5px;line-height:1.5}.gmodal-items b{font-size:16px;font-weight:700;color:#191f28}.gmodal-items small{font-size:14px;font-weight:500;color:#4e5968}
+.gmodal-items .ic1{position:relative;width:30px;height:30px;border-radius:8px;background:#f2f4f6}.gmodal-items .ic1 img{position:absolute;left:18.54%;top:15%;width:66.26%;height:73.34%}
+.gmodal-items .ic2{width:30px;height:30px}
+.gmodal-cta{height:52px;border:0;border-radius:12px;background:#12b886;font-size:16px;font-weight:700;line-height:1.5;color:#f2f4f6}
+.gmodal-close{margin-top:-12px;padding:4px 0;border:0;background:none;font-size:16px;font-weight:700;line-height:1.5;color:#8b95a1}
