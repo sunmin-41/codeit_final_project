@@ -1,71 +1,48 @@
 'use client';
-// 참가자용 미션지: 한 번에 미션 하나만 보여 주고, 마치면 다음 미션을 띄운다.
-// 화면(Stage) 밖 왼쪽 패널에 그려 디자인을 가리지 않는다. 진행자 화면에도 현재 미션이 보인다.
+// 참가자용 미션지: 한 번에 미션 하나만 보여 준다. 완료 조건을 채우면 서버가 바로 다음 미션으로 넘기고,
+// 여기서는 넘어간 순간 짧은 안내(완료 / 진행자가 넘김)를 위에 띄운 채 새 미션을 바로 보여 준다.
+// 화면(Stage) 밖 패널에 그려 디자인을 가리지 않는다.
 import { useEffect, useRef, useState } from 'react';
 import { useLang } from './Lang';
 import texts from '@/lib/texts.json';
 
-const CELEBRATE_MS = 2200; // '미션 완료!'를 보여 주는 시간
-const TRANSITION_MS = 1800; // 진행자가 넘겼을 때 안내를 보여 주는 시간
+const NOTICE_MS = 2500;
 
-export default function Mission({ role, mission, onNext }) {
+export default function Mission({ role, mission }) {
   const { lang } = useLang();
   const t = (k, vars = {}) => Object.entries(vars).reduce((s, [n, v]) => s.replace(`{${n}}`, v), texts[lang][`mission.${k}`] || texts.ja[`mission.${k}`]);
-  const { index, total, finished, complete, selfReport } = mission;
+  const { index, total, finished, prevVia } = mission;
   const pos = `${index}:${finished}`;
   const [notice, setNotice] = useState(null); // 'done' | 'next'
-  const [retry, setRetry] = useState(0);
-  const sent = useRef(null); // 이 위치에서 넘기기를 이미 요청했는지
   const shown = useRef(pos);
 
-  // 미션이 바뀌면 새 미션을 펼쳐서 보여 준다. 참가자가 넘긴 게 아니면(진행자 조작) 중립 안내를 잠깐 띄운다.
   useEffect(() => {
     if (shown.current === pos) return undefined;
-    const byMe = sent.current === shown.current;
     shown.current = pos;
-    if (byMe) { setNotice(null); return undefined; }
-    setNotice('next');
-    const id = setTimeout(() => setNotice(null), TRANSITION_MS);
+    // 조건 충족(auto)이면 '미션 완료!', 진행자가 넘겼으면 중립 안내('실패'는 보이지 않는다)
+    setNotice(prevVia === 'auto' ? 'done' : 'next');
+    const id = setTimeout(() => setNotice(null), NOTICE_MS);
     return () => clearTimeout(id);
-  }, [pos]);
-
-  const advance = async (via) => {
-    if (sent.current === pos) return;
-    sent.current = pos;
-    if (!(await onNext(via))) { sent.current = null; setNotice(null); setTimeout(() => setRetry((n) => n + 1), 1500); } // 실패하면 잠시 뒤 다시
-  };
-
-  // 화면 상태로 완료가 확인되면 축하를 보여 준 뒤 다음 미션으로 넘긴다.
-  useEffect(() => {
-    if (!complete || sent.current === pos) return undefined;
-    setNotice('done');
-    const id = setTimeout(() => { advance('auto'); }, CELEBRATE_MS);
-    return () => clearTimeout(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [complete, pos, retry]);
+  }, [pos, prevVia]);
 
   const label = t('label', { current: index + 1, total });
-  let body;
-  if (notice) {
-    body = <div className="mission-card celebrate" role="status"><div className="mission-frog" aria-hidden="true">🐸</div><p className="mission-done-text">{t(notice === 'done' ? 'completed' : 'transitionNext')}</p></div>;
-  } else if (finished) {
-    body = (
-      <div className="mission-card" role="status">
-        <div className="mission-head"><span className="mission-label">🐸 {t('allDoneTitle')}</span></div>
-        <p className="mission-body">{t('allDoneBody')}</p>
-      </div>
-    );
-  } else {
-    body = (
-      <div className="mission-card" role="note" aria-label={label}>
-        <div className="mission-head">
-          <span className="mission-label">🐸 {label}</span>
-          <span className="mission-dots" aria-hidden="true">{Array.from({ length: total }, (_, i) => <i key={i} className={i < index ? 'done' : i === index ? 'now' : ''} />)}</span>
+  return (
+    <div className="mission">
+      {notice && <div className="mission-notice" role="status">🐸 {t(notice === 'done' ? 'completed' : 'transitionNext')}</div>}
+      {finished ? (
+        <div className="mission-card" role="status">
+          <div className="mission-head"><span className="mission-label">🐸 {t('allDoneTitle')}</span></div>
+          <p className="mission-body">{t('allDoneBody')}</p>
         </div>
-        <p className="mission-body">{t(`${role}${index + 1}`)}</p>
-        {selfReport && <button type="button" className="mission-done-btn" onClick={() => advance('self')}>{t('doneButton')}</button>}
-      </div>
-    );
-  }
-  return <div className="mission">{body}</div>;
+      ) : (
+        <div className={`mission-card ${notice ? 'is-new' : ''}`} role="note" aria-label={label}>
+          <div className="mission-head">
+            <span className="mission-label">🐸 {label}</span>
+            <span className="mission-dots" aria-hidden="true">{Array.from({ length: total }, (_, i) => <i key={i} className={i < index ? 'done' : i === index ? 'now' : ''} />)}</span>
+          </div>
+          <p className="mission-body">{t(`${role}${index + 1}`)}</p>
+        </div>
+      )}
+    </div>
+  );
 }

@@ -81,41 +81,62 @@ test('지표와 CSV', () => {
   assert.match(toCsv(['a'], [['=1+1']]), /'=1\+1/);
 });
 
-test('미션: 상태로 완료 판정, 확인 미션은 참가자 신고', () => {
+test('미션 완료 조건: 상태·화면으로 판정', () => {
   const reg = { name: '中村 莉子', kana: 'なかむら りこ', relation: '叔母', phone: '070-1234-5678', birthDate: '2000-01-01', occupation: '会社員', photo: 'ok' };
   assert.equal(missionComplete(createState('P1')), false);
   assert.equal(missionComplete(run(createState('P1'), ['register_agent', reg])), true);
   assert.equal(missionComplete(run(createState('P2'), ['change_assignment', { agentId: 'self' }])), false); // 이모가 아니면 미완료
   assert.equal(missionComplete(run(createState('P2'), ['change_assignment', { agentId: 'agent-aunt' }])), true);
+  // P3: 인계 완료 뒤 홈을 3초 이상 봐야 함
+  const p3 = run(createState('P3'), ['start_prep'], ['handover']);
+  const done = Date.parse(p3.handover.doneAt);
+  assert.equal(missionComplete(createState('P3'), { screen: 'g-home', since: 0, now: Date.now() }), false); // 인계 전
+  assert.equal(missionComplete(p3, { screen: 'g-home', since: 0, now: done + 1000 }), false);
+  assert.equal(missionComplete(p3, { screen: 'g-home', since: 0, now: done + 3000 }), true);
+  assert.equal(missionComplete(p3, { screen: 'g-agents-list', since: 0, now: done + 9000 }), false);
+  // P4: 출결 기록을 3초
+  assert.equal(missionComplete(createState('P4'), { screen: 'g-history', since: 1000, now: 3500 }), false);
+  assert.equal(missionComplete(createState('P4'), { screen: 'g-history', since: 1000, now: 4000 }), true);
   assert.equal(missionComplete(run(createState('A1'), ...arrive, ['kiosk_qr'])), true);
+  // A3·A4: 실패·미등록 화면에서 직원 호출 또는 처음으로. 그 전의 호출은 세지 않음
   assert.equal(missionComplete(run(createState('A3'), ...arrive)), false);
+  assert.equal(missionComplete(run(createState('A3'), ['staff_call'], ...arrive)), false);
   assert.equal(missionComplete(run(createState('A3'), ...arrive, ['staff_call'])), true);
+  assert.equal(missionComplete(run(createState('A3'), ...arrive, ['kiosk_reset'])), true);
+  const a4 = run(createState('A4'), ['kiosk_start'], ['kiosk_card'], ['kiosk_pin', { pin: '1111' }]);
+  assert.equal(missionComplete(a4), false);
+  assert.equal(missionComplete(run(a4, ['staff_call'])), true);
   assert.equal(missionComplete(run(createState('T1'), ['start_prep'], ['handover'])), true);
   assert.equal(missionComplete(run(createState('T2'), ['staff_answer', { message: 'x' }])), true);
   assert.deepEqual([nextTask('P1'), nextTask('P4'), nextTask('T3')], ['P2', null, null]);
 });
 
-test('미션 넘기기: 미완료는 거부, 한 번에 한 칸, 마지막은 종료', async () => {
+test('미션 넘기기: 조건을 채우면 서버가 바로 다음으로, 마지막은 종료', async () => {
   const st = await temp();
   const { id } = await st.create('T2');
-  await assert.rejects(st.advance(await st.get(id), 'participant', 'auto'), { code: 'mission_incomplete' });
+  await assert.rejects(st.advance(await st.get(id), 'participant', 'auto'), { code: 'forbidden' }); // 참가자는 직접 못 넘김
   await st.action(await st.get(id), 'participant', 'staff_answer', { message: 'x' });
-  const s = await st.get(id);
-  assert.equal(await st.advance(s, 'participant', 'auto'), 'T3');
-  await assert.rejects(st.advance(s, 'participant', 'auto'), Error); // 같은 상태로 두 번 넘기지 못함
-  assert.equal((await st.get(id)).task, 'T3');
-  assert.equal(await st.advance(await st.get(id), 'admin', 'admin_failed', { outcome: 'failed' }), null);
-  const done = await st.get(id);
-  assert.equal(done.state.finished, true);
-  await assert.rejects(st.advance(done, 'admin', 'admin'), { code: 'already_finished' });
-  let p = await st.get((await st.create('P3')).id);
-  await assert.rejects(st.advance(p, 'participant', 'self'), { code: 'mission_incomplete' }); // 인계 전에는 확인할 게 없음
-  await st.action(p, 'admin', 'start_prep', {}); await st.action(await st.get(p.id), 'admin', 'handover', {});
-  p = await st.get(p.id);
-  await assert.rejects(st.advance(p, 'participant', 'auto'), { code: 'mission_incomplete' });
-  assert.equal(await st.advance(p, 'participant', 'self'), 'P4'); // 확인 미션은 '확인했어요'
-  await st.score(await st.get(p.id), 'P3', { outcome: 'assisted' });
-  assert.ok((await st.events(p.id)).some((e) => e.type === 'task_score' && e.task === 'P3'));
+  let s = await st.get(id);
+  assert.equal(s.task, 'T3'); assert.equal(s.state.mission?.prevVia ?? s.state.prevVia, 'auto');
+  assert.ok((await st.events(id)).some((e) => e.task === 'T2' && e.type === 'task_finish' && e.actor === 'system'));
+  await assert.rejects(st.advance({ ...s, rawState: 'old' }, 'admin', 'admin'), Error); // 낡은 상태로 두 번 넘기지 못함
+  assert.equal(await st.advance(s, 'admin', 'admin_failed', { outcome: 'failed' }), null);
+  s = await st.get(id);
+  assert.equal(s.state.finished, true); assert.equal(s.state.prevVia, 'admin_failed');
+  await assert.rejects(st.advance(s, 'admin', 'admin'), { code: 'already_finished' });
+  // P3: 인계 완료 후 홈 화면을 3초 보면 touch 에서 바로 P4 로
+  const p = (await st.create('P3')).id;
+  await st.touch(await st.get(p), 'g-home', 1000);
+  await st.action(await st.get(p), 'admin', 'start_prep', {}); await st.action(await st.get(p), 'admin', 'handover', {});
+  assert.equal((await st.get(p)).task, 'P3');
+  await st.touch(await st.get(p), 'g-home', Date.now() + 3500);
+  assert.equal((await st.get(p)).task, 'P4');
+  // P4: 출결 기록을 3초 → 마지막이라 종료
+  await st.touch(await st.get(p), 'g-history', 5000);
+  await st.touch(await st.get(p), 'g-history', 8100);
+  assert.equal((await st.get(p)).state.finished, true);
+  await st.score(await st.get(p), 'P3', { outcome: 'assisted' });
+  assert.ok((await st.events(p)).some((e) => e.type === 'task_score' && e.task === 'P3'));
 });
 
 test('진행자 메시지: 빈 메시지 거부, 300자 제한, 순서대로', async () => {
@@ -178,7 +199,7 @@ test('대리 작업: 단계 묶음·장치 시뮬레이션·역할 제한', asyn
   await st.action(k, 'participant', 'kiosk_start', {}); k = await st.get(k.id);
   await assert.rejects(st.proxy(k, 'kiosk_qr'), { code: 'wrong_step' });
   for (const id of ['kiosk_card', 'kiosk_pin', 'kiosk_face', 'kiosk_code', 'kiosk_qr']) { await st.proxy(await st.get(k.id), id); }
-  assert.equal((await st.get(k.id)).state.auth.status, 'verified');
+  assert.equal((await st.get(k.id)).task, 'A3'); // 본인 확인이 끝나 A2 조건 충족 → 바로 다음 미션
   // 직원 호출 응답 문구
   const c = await st.get((await st.create('A3')).id);
   await st.action(c, 'participant', 'staff_call', {});

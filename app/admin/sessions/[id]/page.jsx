@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { api } from '@/components/api';
 import { LangSwitch, useLang } from '@/components/Lang';
 import { Player, Heatmap } from '@/components/Recording';
-import { TASKS, IMPORTANCE } from '@/lib/domain';
+import { TASKS, IMPORTANCE, MISSION_RULE } from '@/lib/domain';
 import { PROXY_GROUPS, PROXY_ITEMS } from '@/lib/proxy';
 import texts from '@/lib/texts.json';
 
@@ -137,7 +137,7 @@ export default function SessionPage({ params }) {
             ))}</div></Box>
           <Box id="numbers" title={<>{L('テスト用の番号（参加者に伝える）', '테스트용 번호 (참가자에게 알려주기)')}</>} open={!closed.has('numbers')} onToggle={() => toggleBox('numbers')}><p>PIN <b>{s.secrets.pin}</b> · CODE <b>{s.secrets.code}</b></p></Box>
           <Box id="task" title={<>{L('課題の進行', '과업 진행')} · {m.finished ? texts[lang]['mission.adminFinished'] : `${L('ミッション', '미션')} ${m.index + 1} / ${m.total}`}</>} open={!closed.has('task')} onToggle={() => toggleBox('task')}>
-            <p className="muted">{m.finished ? '' : m.complete ? L('完了を確認。参加者画面で次へ進みます', '완료 확인됨. 참가자 화면이 다음으로 넘어갑니다') : m.selfReport ? L('参加者が「確認できました」を押すと次へ', '참가자가 \'확인했어요\'를 누르면 다음으로') : s.task === 'P3' ? L('代理操作で引き渡しを完了すると、参加者に「確認できました」が表示されます', '대행으로 인계를 완료하면 참가자에게 \'확인했어요\' 버튼이 나타납니다') : s.task === 'A4' ? L('未登録画面で職員を呼ぶか「確認できました」で次へ', '미등록 화면에서 직원 호출 또는 \'확인했어요\'로 다음으로') : L('完了すると参加者画面で自動的に次へ', '완료하면 참가자 화면이 자동으로 다음으로')}</p>
+            {!m.finished && <p className="rule">{L('完了条件', '완료 조건')}: <b>{L(...MISSION_RULE[s.task])}</b><br /><small>{L('条件を満たすとすぐ次のミッションへ進みます', '조건을 채우면 바로 다음 미션으로 넘어갑니다')}</small></p>}
             <p className="hint">{L('参加者の画面に表示中のミッション', '참가자 화면에 표시 중인 미션')}<br /><b>{texts.ja[`mission.${s.role}${TASKS[s.role].indexOf(s.task) + 1}`]}</b>{lang === 'ko' && <><br />{texts.ko[`mission.${s.role}${TASKS[s.role].indexOf(s.task) + 1}`]}</>}</p>
             <div className="chips">{TASKS[s.role].map((x) => <button key={x} className={s.task === x ? 'on' : ''} onClick={() => { if (confirm(L(`${x}を開始しますか？状態は初期化されます`, `${x} 과업을 시작할까요? 화면 상태가 초기화됩니다`))) { setTask(''); send({ op: 'task', task: x }); } }}>{x}</button>)}</div>
             <label className="field"><span>{L('結果', '결과')}</span><select value={score.outcome} onChange={(e) => setScore({ ...score, outcome: e.target.value })}><option value="independent">{L('自力で成功', '독립 성공')}</option><option value="assisted">{L('ヒントで成功', '도움 성공')}</option><option value="failed">{L('失敗', '실패')}</option></select></label>

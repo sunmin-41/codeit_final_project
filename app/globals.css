@@ -172,3 +172,6 @@ h1,h2,h3,p{margin:0 0 8px}
 .box-head span{flex:1}.box-head i{font-style:normal;color:var(--sub);transition:transform .2s}.box.closed .box-head i{transform:rotate(-90deg)}
 .box>h3+*{margin-top:12px}.box.closed{padding-top:14px;padding-bottom:14px}
 .box-tools{display:flex;justify-content:flex-end;gap:6px;margin-bottom:8px}.box-tools button{border:0;border-radius:8px;background:var(--bg);padding:6px 12px;font-size:12px;color:var(--sub-d);cursor:pointer}
+.mission-notice{margin-bottom:8px;padding:10px 14px;border-radius:12px;background:var(--mint);color:#fff;font-size:15px;font-weight:700;animation:chat-in .3s ease-out}
+.mission-card.is-new{animation:chat-in .35s ease-out;box-shadow:0 0 0 3px #12b88633}
+.rule{margin:8px 0;padding:8px 10px;border-left:3px solid var(--mint);background:var(--mint-bg);border-radius:6px;font-size:13px}.rule small{color:var(--sub-d)}

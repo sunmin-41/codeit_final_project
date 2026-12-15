@@ -29,7 +29,11 @@ export default function ParticipantPage() {
   useEffect(() => {
     load();
     const poll = setInterval(load, 1500); // 관리자·다른 역할의 동작 반영
-    return () => clearInterval(poll);
+    // 탭·화면을 옮기면 곧바로 알려 화면 조건 미션(P3·P4)이 늦지 않게 한다
+    let soon = null;
+    const onTap = () => { clearTimeout(soon); soon = setTimeout(load, 300); };
+    document.addEventListener('pointerup', onTap);
+    return () => { clearInterval(poll); clearTimeout(soon); document.removeEventListener('pointerup', onTap); };
   }, [load]);
   const recording = !!me?.recording;
   useRecorder(stage, recording);
@@ -41,18 +45,13 @@ export default function ParticipantPage() {
     try { await api('/api/me/action', { method: 'POST', data: { type, payload } }); await load(); return true; }
     catch (e) { setToast(L('この操作はできませんでした', '이 동작은 할 수 없어요') + ` (${e.code})`); setTimeout(() => setToast(''), 3000); await load(); return false; }
   };
-  // 미션 넘기기는 실패해도 알림을 띄우지 않는다(진행자가 넘길 수 있고, 카드가 다시 시도한다).
-  const next = async (via) => {
-    try { await api('/api/me/action', { method: 'POST', data: { type: 'mission_next', payload: { via } } }); await load(); return true; }
-    catch { await load(); return false; }
-  };
   return (
     <>
       {/* 왼쪽 패널: 미션지 · 진행자 메시지 · 언어. 화면(디자인)은 나머지 공간에 맞춰 줄여 가리지 않는다 */}
       {/* 휴대폰에서는 화면 안에 접을 수 있는 카드로 뜨고, 새 미션·새 메시지가 오면 다시 펼쳐진다 */}
       <Stage ref={stage} w={w} h={h} sideKey={`${me.state.mission.index}:${me.state.mission.finished}:${me.messages?.at(-1)?.id ?? ''}`} side={(
         <>
-          <Mission role={me.role} mission={me.state.mission} onNext={next} />
+          <Mission role={me.role} mission={me.state.mission} />
           {me.messages?.length > 0 && <Chat messages={me.messages} />}
           {/* 키오스크 언어는 메인 화면의 국기 버튼으로만 바꾼다 */}
           {me.role !== 'kiosk' && <LangSwitch className="side-lang" />}
