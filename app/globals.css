@@ -153,3 +153,7 @@ h1,h2,h3,p{margin:0 0 8px}
 .side-fold{align-self:flex-end;border:0;background:var(--bg);border-radius:999px;padding:6px 14px;font:inherit;font-size:13px;font-weight:700;color:var(--sub-d);cursor:pointer}
 .side-tab{position:fixed;z-index:45;left:0;top:42%;display:flex;flex-direction:column;align-items:center;gap:2px;border:2px solid var(--mint);border-left:0;border-radius:0 14px 14px 0;background:#fef7df;padding:10px 6px;font:inherit;font-size:20px;line-height:1;cursor:pointer;box-shadow:0 6px 18px rgba(25,31,40,.18)}
 .side-tab span{writing-mode:vertical-rl;font-size:12px;font-weight:700;color:#523a23;letter-spacing:.1em}
+.chat-list p.hint-msg{background:#eef6ff}.chat-badge{display:block;margin-bottom:2px;font-size:12px;color:#2b6cb0}
+.chat-sent{max-height:220px;overflow-y:auto}.chat-sent p.hint{background:#eef6ff;border-radius:6px;padding:4px 6px}.chat-sent b{color:#2b6cb0;margin-right:4px;font-size:12px}
+.sent-filter{margin-top:10px}
+.tag{display:inline-block;background:#eef6ff;color:#2b6cb0;border-radius:8px;padding:6px 10px;font-size:13px}.tag b{margin-left:4px}

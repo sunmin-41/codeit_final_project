@@ -19,8 +19,8 @@ export const POST = guard(async (req, { params }) => {
   else if (b.op === 'finish') await store.finishTask(s, b.score || {});
   else if (b.op === 'next') await store.advance(s, 'admin', b.score?.outcome === 'failed' ? 'admin_failed' : 'admin', b.score || {});
   else if (b.op === 'score') await store.score(s, b.task, b.score || {});
-  else if (b.op === 'hint') await store.hint(s, b.text);
-  else if (b.op === 'chat') await store.chat(s, b.text);
+  else if (b.op === 'hint') await store.chat(s, b.text, 'hint'); // 힌트는 참가자에게 보내고 따로 남긴다
+  else if (b.op === 'chat') await store.chat(s, b.text, 'chat');
   else if (b.op === 'disable') { await store.setStatus(s.id, 'disabled'); await store.log(s, 'admin', 'session_disabled'); }
   else if (b.op === 'reissue') { out = { path: `/join?token=${await store.reissue(s.id)}` }; await store.log(s, 'admin', 'link_reissued'); }
   else return fail(400, 'bad_request');

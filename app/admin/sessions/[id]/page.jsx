@@ -7,15 +7,18 @@ import { Player, Heatmap } from '@/components/Recording';
 import { TASKS, IMPORTANCE } from '@/lib/domain';
 import texts from '@/lib/texts.json';
 
-// 자주 쓰는 문장(일본어 화면). 누르면 입력칸에 채워지고, 보내기는 따로 누른다.
-const QUICK = ['少々お待ちください。', '画面の中に、手がかりになりそうな表示はありますか。', 'ありがとうございます。そのまま続けてください。'];
+// 자주 쓰는 문장(일본어 화면). 누르면 입력칸에 채워지고, 보내기는 따로 누른다. 힌트는 일반 메시지와 따로 기록된다.
+const QUICK = {
+  chat: ['少々お待ちください。', 'ありがとうございます。そのまま続けてください。'],
+  hint: ['画面の中に、手がかりになりそうな表示はありますか。'], // 인터뷰지의 중립 힌트
+};
 
 export default function SessionPage({ params }) {
   const { id } = use(params);
   const { L, lang } = useLang();
   const [data, setData] = useState(null); const [events, setEvents] = useState([]);
   const [tab, setTab] = useState('live'); const [task, setTask] = useState('');
-  const [hint, setHint] = useState(''); const [link, setLink] = useState(''); const [message, setMessage] = useState('');
+  const [kind, setKind] = useState('chat'); const [filter, setFilter] = useState('all'); const [link, setLink] = useState(''); const [message, setMessage] = useState('');
   const [chat, setChat] = useState('');
   const blank = { outcome: 'independent', safety: '', understanding: '', note: '' };
   const [score, setScore] = useState(blank); const [scoreTask, setScoreTask] = useState('');
@@ -47,6 +50,8 @@ export default function SessionPage({ params }) {
   const s = data.session;
   const viewTask = task || s.task;
   const m = s.state.mission;
+  // 보낸 메시지·힌트(최근 것이 위). 힌트는 과업·화면과 함께 보인다.
+  const sent = data.events.filter((e) => e.type === 'chat' || e.type === 'task_hint').map((e) => ({ ...e, kind: e.type === 'chat' ? 'chat' : 'hint' })).reverse();
   const recorded = events.filter((e) => e.task === viewTask);
   const send = async (body) => {
     try { const r = await api(`/api/admin/sessions/${id}`, { method: 'POST', data: body }); setMessage(''); if (r.path) setLink(location.origin + r.path); }
@@ -73,14 +78,20 @@ export default function SessionPage({ params }) {
           {tab === 'heat' && <Heatmap key={viewTask} events={recorded} role={s.role} />}
         </div>
         <aside>
-          <section className="card chat-admin"><h3>{L('参加者へメッセージ', '참가자에게 메시지')}</h3>
-            <p className="muted">{L('参加者の画面の左側に表示されます（画面は隠しません）', '참가자 화면 왼쪽에 표시됩니다 (화면을 가리지 않음)')}</p>
-            <div className="chat-sent">{data.events.filter((e) => e.type === 'chat').slice(-5).map((e) => <p key={e.id}><time>{new Date(e.at).toLocaleTimeString()}</time> {e.detail.text}</p>)}</div>
-            <div className="chips">{QUICK.map((q) => <button key={q} onClick={() => setChat(q)}>{q}</button>)}</div>
-            <form className="controls" onSubmit={(e) => { e.preventDefault(); if (!chat.trim()) return; send({ op: 'chat', text: chat }); setChat(''); }}>
-              <input value={chat} onChange={(e) => setChat(e.target.value)} maxLength={300} placeholder={L('メッセージ（Enterで送信）', '메시지 (Enter로 보내기)')} />
+          <section className="card chat-admin"><h3>{L('参加者へ送る', '참가자에게 보내기')}</h3>
+            <div className="chips">{[['chat', L('メッセージ', '메시지')], ['hint', `💡 ${L('ヒント', '힌트')}`]].map(([k, n]) => <button key={k} className={kind === k ? 'on' : ''} onClick={() => setKind(k)}>{n}</button>)}</div>
+            <p className="muted">{kind === 'hint'
+              ? L(`ヒントとして送り、別に記録します（課題 ${s.task} · 画面 ${s.screen || '不明'}）`, `힌트로 보내고 따로 기록합니다 (과업 ${s.task} · 화면 ${s.screen || '알 수 없음'})`)
+              : L('参加者の画面の左側に表示されます（画面は隠しません）', '참가자 화면 왼쪽에 표시됩니다 (화면을 가리지 않음)')}</p>
+            <div className="chips">{QUICK[kind].map((q) => <button key={q} onClick={() => setChat(q)}>{q}</button>)}</div>
+            <form className="controls" onSubmit={(e) => { e.preventDefault(); if (!chat.trim()) return; send({ op: kind, text: chat }); setChat(''); }}>
+              <input value={chat} onChange={(e) => setChat(e.target.value)} maxLength={300} placeholder={kind === 'hint' ? L('ヒント（Enterで送信）', '힌트 (Enter로 보내기)') : L('メッセージ（Enterで送信）', '메시지 (Enter로 보내기)')} />
               <button className="btn sm" disabled={!chat.trim()}>{L('送信', '보내기')}</button>
-            </form></section>
+            </form>
+            <div className="chips sent-filter">{[['all', L('すべて', '전체')], ['chat', L('メッセージ', '메시지')], ['hint', L('ヒント', '힌트')]].map(([k, n]) => <button key={k} className={filter === k ? 'on' : ''} onClick={() => setFilter(k)}>{n} {sent.filter((e) => k === 'all' || e.kind === k).length}</button>)}</div>
+            <div className="chat-sent">{sent.filter((e) => filter === 'all' || e.kind === filter).map((e) => (
+              <p key={e.id} className={e.kind}><time>{new Date(e.at).toLocaleTimeString()}</time>{e.kind === 'hint' && <b>💡 {e.task}{e.detail.screen ? ` · ${e.detail.screen}` : ''}{e.detail.sent ? '' : ` · ${L('記録のみ', '기록만')}`}</b>} {e.detail.text}</p>
+            ))}</div></section>
           <section className="card"><h3>{L('テスト用の番号（参加者に伝える）', '테스트용 번호 (참가자에게 알려주기)')}</h3><p>PIN <b>{s.secrets.pin}</b> · CODE <b>{s.secrets.code}</b></p></section>
           <section className="card"><h3>{L('課題の進行', '과업 진행')} · {m.finished ? texts[lang]['mission.adminFinished'] : `${L('ミッション', '미션')} ${m.index + 1} / ${m.total}`}</h3>
             <p className="muted">{m.finished ? '' : m.complete ? L('完了を確認。参加者画面で次へ進みます', '완료 확인됨. 참가자 화면이 다음으로 넘어갑니다') : m.selfReport ? L('参加者が「確認できました」を押すと次へ', '참가자가 \'확인했어요\'를 누르면 다음으로') : s.task === 'P3' ? L('代理操作で引き渡しを完了すると、参加者に「確認できました」が表示されます', '대행으로 인계를 완료하면 참가자에게 \'확인했어요\' 버튼이 나타납니다') : s.task === 'A4' ? L('未登録画面で職員を呼ぶか「確認できました」で次へ', '미등록 화면에서 직원 호출 또는 \'확인했어요\'로 다음으로') : L('完了すると参加者画面で自動的に次へ', '완료하면 참가자 화면이 자동으로 다음으로')}</p>
@@ -94,7 +105,6 @@ export default function SessionPage({ params }) {
               <button disabled={m.finished} onClick={() => { send({ op: 'next', score }); setScore(blank); setScoreTask(''); }}>{L('記録して次のミッションへ', '기록하고 다음 미션으로')}</button>
               <button className="red" disabled={m.finished} onClick={() => { if (confirm(texts[lang]['mission.adminFailConfirm'])) { send({ op: 'next', score: { ...score, outcome: 'failed' } }); setScore(blank); setScoreTask(''); } }}>{texts[lang]['mission.adminFailNext']}</button>
             </div>
-            <div className="controls"><input value={hint} onChange={(e) => setHint(e.target.value)} placeholder={L('ヒント内容', '힌트 내용')} /><button className="btn sm ghost" onClick={() => { send({ op: 'hint', text: hint }); setHint(''); }}>{L('ヒント記録', '힌트 기록')}</button></div>
           </section>
           <section className="card"><h3>{L('代理操作', '다른 역할 대행')}</h3><div className="chips">{proxy.map((t) => <button key={t} onClick={() => send({ op: 'proxy', type: t })}>{t}</button>)}</div>{message && <p className="error">{message}</p>}</section>
           <section className="card"><h3>{L('リンク・記録', '링크·기록')}</h3>

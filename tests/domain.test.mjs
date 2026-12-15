@@ -126,3 +126,20 @@ test('진행자 메시지: 빈 메시지 거부, 300자 제한, 순서대로', a
   const m = await st.messages(s.id);
   assert.deepEqual(m.map((x) => x.text.length), [3, 300]);
 });
+
+test('힌트: 참가자에게 보내고, 과업·화면과 함께 일반 메시지와 따로 남김', async () => {
+  const st = await temp();
+  const { id } = await st.create('P1', 'U01');
+  await st.touch(await st.get(id), 'g-agents');
+  await st.touch(await st.get(id), '<script>'); // 이상한 화면 이름은 무시
+  const s = await st.get(id);
+  assert.equal(s.screen, 'g-agents');
+  await st.chat(s, '少々お待ちください。');
+  await st.chat(s, '画面の中に、手がかりになりそうな表示はありますか。', 'hint');
+  await st.log(s, 'admin', 'task_hint', { text: '예전 기록' }); // 예전 '힌트 기록'(보내지 않음)
+  assert.deepEqual((await st.messages(id)).map((m) => m.kind), ['chat', 'hint']);
+  const hints = await st.hints();
+  assert.equal(hints.length, 2);
+  assert.deepEqual({ ...hints[0], id: 0, at: 0 }, { id: 0, session: id, label: 'U01', role: 'guardian', task: 'P1', screen: 'g-agents', text: '画面の中に、手がかりになりそうな表示はありますか。', sent: true, at: 0 });
+  assert.equal(hints[1].sent, false);
+});

@@ -5,6 +5,7 @@ import { api } from '@/components/api';
 import { LangSwitch, useLang } from '@/components/Lang';
 import { Heatmap } from '@/components/Recording';
 import { TASKS } from '@/lib/domain';
+import HintReport from '@/components/HintReport';
 
 export default function Admin() {
   const { L } = useLang();
@@ -43,6 +44,7 @@ export default function Admin() {
       <section className="card"><table><thead><tr>{[L('参加者', '참가자'), L('役割', '역할'), L('課題', '과업'), L('状態', '상태'), L('画面記録', '화면 기록'), ''].map((x, i) => <th key={i}>{x}</th>)}</tr></thead>
         <tbody>{(sessions || []).map((s) => <tr key={s.id}><td>{s.label || s.id.slice(0, 6)}</td><td>{s.role}</td><td>{s.task}</td><td>{s.status}{s.running ? '' : ' · done'}</td>
           <td>{s.consentRecord === null ? L('案内前', '안내 전') : s.consentRecord ? L('同意', '동의') : L('画面記録未同意', '화면 기록 미동의')}</td><td><Link className="btn sm ghost" href={`/admin/sessions/${s.id}`}>{L('開く', '열기')}</Link></td></tr>)}</tbody></table></section>
+      <section className="card"><h2>💡 {L('ヒントまとめ（全セッション）', '힌트 모아보기 (전체 세션)')}</h2><HintReport /></section>
       <section className="card"><h2>{L('全参加者のヒートマップ', '전체 참가자 히트맵')}</h2>
         <div className="chips">{Object.keys(TASKS).map((r) => <button key={r} onClick={() => allHeat(r)}>{r}</button>)}</div>
         {heat && <><p className="muted">{heat.count} sessions</p><Heatmap key={heat.role} events={heat.events} role={heat.role} /></>}

@@ -20,7 +20,9 @@ export default function ParticipantPage() {
   const stage = useRef(null);
   const load = useCallback(async () => {
     try {
-      const d = await api('/api/me');
+      // 지금 보는 화면 이름을 함께 보내 힌트가 어느 화면에서 나갔는지 남긴다(화면 내용은 보내지 않음)
+      const screen = stage.current?.querySelector('[data-screen]')?.dataset.screen || '';
+      const d = await api(`/api/me?screen=${encodeURIComponent(screen)}`);
       if (!d.briefed) location.replace('/briefing'); else { setMe(d); setGone(false); }
     } catch (e) { if (e.status === 401) { setGone(true); setMe(null); } }
   }, []);

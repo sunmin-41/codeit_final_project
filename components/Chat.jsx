@@ -25,7 +25,12 @@ export default function Chat({ messages }) {
     <section className="chat" aria-live="polite" aria-label={L('進行役からのメッセージ', '진행자 메시지')}>
       <h2>💬 {L('進行役からのメッセージ', '진행자 메시지')}</h2>
       <div className="chat-list" ref={list}>
-        {messages.map((m) => <p key={m.id} className={m.id === fresh ? 'fresh' : ''}><span>{m.text}</span><time>{time(m.at)}</time></p>)}
+        {messages.map((m) => (
+          <p key={m.id} className={`${m.kind === 'hint' ? 'hint-msg' : ''} ${m.id === fresh ? 'fresh' : ''}`}>
+            {m.kind === 'hint' && <b className="chat-badge">💡 {L('ヒント', '힌트')}</b>}
+            <span>{m.text}</span><time>{time(m.at)}</time>
+          </p>
+        ))}
       </div>
     </section>
   );
