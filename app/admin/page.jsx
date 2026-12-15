@@ -10,18 +10,12 @@ export default function Admin() {
   const { L } = useLang();
   const [sessions, setSessions] = useState(null);
   const [login, setLogin] = useState(false);
-  const [pw, setPw] = useState(''); const [error, setError] = useState('');
   const [task, setTask] = useState('P1'); const [label, setLabel] = useState(''); const [link, setLink] = useState('');
   const [heat, setHeat] = useState(null);
   const load = useCallback(async () => {
     try { setSessions((await api('/api/admin/sessions')).sessions); setLogin(false); } catch (e) { if (e.status === 401) setLogin(true); }
   }, []);
   useEffect(() => { load(); const id = setInterval(load, 5000); return () => clearInterval(id); }, [load]);
-  const submit = async (e) => {
-    e.preventDefault();
-    try { await api('/api/admin/login', { method: 'POST', data: { password: pw } }); setError(''); setPw(''); load(); }
-    catch (x) { setError(x.code === 'password_unset' ? L('ADMIN_PASSWORDが未設定です', 'ADMIN_PASSWORD 환경 변수를 7자 이상으로 설정하세요') : L('ログインできません', '로그인할 수 없어요')); }
-  };
   const create = async () => { const r = await api('/api/admin/sessions', { method: 'POST', data: { task, label } }); setLink(location.origin + r.path); load(); };
   const allHeat = async (role) => {
     const picked = sessions.filter((s) => s.role === role && s.consentRecord);
@@ -30,7 +24,7 @@ export default function Admin() {
   };
   if (login) return (
     <main className="doc"><LangSwitch className="right" /><h1>{L('UT管理者', 'UT 관리자')}</h1>
-      <form onSubmit={submit}><label className="field"><span>{L('パスワード', '비밀번호')}</span><input type="password" value={pw} onChange={(e) => setPw(e.target.value)} /></label>{error && <p className="error">{error}</p>}<button className="btn block">{L('ログイン', '로그인')}</button></form>
+      <p>{L('管理者専用リンクから開いてください。', '관리자 전용 링크로 접속해 주세요.')}</p>
     </main>
   );
   return (

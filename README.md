@@ -5,13 +5,15 @@
 ## 실행 (Node 24 이상)
 ```bash
 npm install
-cp .env.example .env.local   # ADMIN_PASSWORD 를 7자 이상으로 설정 (기본값 없음)
+cp .env.example .env.local   # ADMIN_KEY 를 24자 이상의 임의 값으로 설정
 npm run dev                  # http://localhost:3000/admin
 npm test                     # 규칙·저장·지표 테스트
 npm run build && npm start
 ```
 관리자에서 과업을 골라 세션을 만들면 참가자 링크가 한 번 표시된다. PIN·인증 코드는 세션 화면에 있다.
 HTTPS 배포 시 `SECURE_COOKIE=1`, DB 는 영구 디스크에 두고 **인스턴스는 1개**만 띄운다.
+
+**관리자 접속:** `주소/admin/enter?key=ADMIN_KEY` 를 열면 30일 동안 그 브라우저에서 `/admin` 을 쓸 수 있다. 이 링크를 아는 사람은 누구나 관리자가 되므로 공유하지 않는다. 키를 바꾸면 기존 접속은 모두 끊긴다.
 
 ## 구조
 ```
