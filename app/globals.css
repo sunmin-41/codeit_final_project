@@ -444,7 +444,7 @@ h1,h2,h3,p{margin:0 0 8px}
 .gy-msg>div{width:290px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;gap:8px;padding:14px;border-radius:8px}
 .gy-msg p{margin:0;white-space:pre-line}
 .gy-msg .me{align-self:flex-end;height:95px;background:#b7f3dc;font-weight:500;line-height:1.5}.gy-msg .me small{font-size:12px;color:#12b886}.gy-msg .me p{font-size:14px;color:#033022}
-.gy-msg .t{background:#f2f4f6;font-family:Pretendard,'Noto Sans JP',sans-serif;line-height:normal}.gy-msg .t small{font-size:13px;font-weight:400;color:#b0b8c1}.gy-msg .t p{font-size:14px;font-weight:500;color:#191f28}
+.gy-msg .gy-tch{background:#f2f4f6;font-family:Pretendard,'Noto Sans JP',sans-serif;line-height:normal}.gy-msg .gy-tch small{font-size:13px;font-weight:400;color:#b0b8c1}.gy-msg .gy-tch p{font-size:14px;font-weight:500;color:#191f28}
 .gy-ext{display:flex;flex-direction:column;gap:12px;padding:20px 20px 60px;background:#fff}
 .gy-ext>b{font-size:14px;font-weight:700;line-height:1.5;color:#191f28}.gy-ext>strong{font-size:18px;font-weight:700;line-height:1.5;color:#191f28}
 .gy-ext .gy-rows>div{height:21px}
@@ -573,7 +573,16 @@ h1,h2,h3,p{margin:0 0 8px}
 .ga-res{position:absolute;left:108px;top:251px;width:186px;height:186px;border-radius:50%;overflow:hidden}
 .ga-badge{position:absolute}.ga-badge.ok{left:239px;top:389px;width:52px;height:52px}.ga-badge.ng{left:236.33px;top:386.33px;width:57.33px;height:57.33px}
 .ga-cta3{position:absolute;left:20px;top:746px;width:362px;display:flex;flex-direction:column;gap:12px}
-.ga-cta3 button{flex:none}.ga-cta3 .t{height:32px;background:none;color:#8b95a1}
+.ga-cta3 button{flex:none}.ga-cta3 .tx{height:32px;background:none;color:#8b95a1}
 .ga-done{margin-top:-12px;display:flex;flex-direction:column}
 .ga-done .fr{position:relative;width:237px;height:237px;margin-left:62px}.ga-done .fr img{position:absolute;left:19px;top:27px;width:209px;height:193px}
 .ga-done .ga-msg{margin-top:12px}.ga-done .gap{margin-top:40px}
+/* 바텀시트·모달 등장 애니메이션 */
+@keyframes g-fade{from{opacity:0}to{opacity:1}}
+@keyframes g-up{from{translate:0 100%}to{translate:0 0}}
+@keyframes g-pop{from{opacity:0;translate:0 24px}to{opacity:1;translate:0 0}}
+.gdim,.gy-menu-dim{animation:g-fade .2s ease-out}
+.gdim>.gsheet{animation:g-up .3s cubic-bezier(.2,.8,.2,1)}
+.gdim>.gmodal{animation:g-pop .25s cubic-bezier(.2,.8,.2,1)}
+.gs-toggle i{cursor:pointer;transition:background-color .15s,color .15s}
+@media (prefers-reduced-motion:reduce){.gdim,.gy-menu-dim,.gdim>.gsheet,.gdim>.gmodal{animation:none}}

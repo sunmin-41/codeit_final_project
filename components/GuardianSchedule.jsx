@@ -6,6 +6,15 @@ const G = '/assets/fig/g/';
 const USUAL = { arrival: 8 * 60 + 30, pickup: 14 * 60 }; // 평소 등원·하원 시각(분)
 const EXT_FROM = 18 * 60 + 30; // 연장보육 시작
 const fmt = (m) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
+const toMin = (s) => { const m = String(s || '').match(/^(\d{1,2}):(\d{2})$/); return m ? +m[1] * 60 + +m[2] : null; };
+// 시·분 고르기(위아래 숫자를 누르면 한 칸씩). step(dm)에 분 단위 변화량을 넘긴다
+const picker = (t, step) => (
+  <div className="gt-picker">
+    <div className="gt-side"><button onClick={() => step(-60)}>{(Math.floor(t / 60) + 23) % 24}</button><button onClick={() => step(-1)}>{(t % 60 + 59) % 60}</button></div>
+    <div className="cur"><span>{Math.floor(t / 60)}</span><span>{String(t % 60).padStart(2, '0')}</span></div>
+    <div className="gt-side"><button onClick={() => step(60)}>{(Math.floor(t / 60) + 1) % 24}</button><button onClick={() => step(1)}>{(t % 60 + 1) % 60}</button></div>
+  </div>
+);
 const dur = (m, L) => {
   const h = Math.floor(m / 60); const mm = m % 60;
   return L(`${h ? `${h}時間` : ''}${mm ? `${mm}分` : ''}`, `${h ? `${h}시간` : ''}${mm ? ` ${mm}분` : ''}`.trim());
@@ -32,6 +41,8 @@ export default function GuardianSchedule({ state, act, L, lang, first, seg, setS
   const [health, setHealth] = useState(null); // 입력 완료된 건강 정보
   const [hp, setHp] = useState(null); // 건강 정보 입력 페이지(열려 있으면 값)
   const [confirm, setConfirm] = useState(false);
+  const [absent, setAbsent] = useState(false); // 상단 出席/欠席
+  const [tp, setTp] = useState(null); // 건강 입력의 시각 고르기 시트 {key, v:[분...]}
 
   const people = [{ id: 'self', relation: L('自分', '본인'), name: '佐藤 美咲', kana: 'さとう みさき', photo: `${G}self.png` }, ...state.agents];
   const d = draft[seg];
@@ -42,7 +53,7 @@ export default function GuardianSchedule({ state, act, L, lang, first, seg, setS
   const usual = USUAL[seg];
   const baseTime = seg === 'pickup' && sel.length === 1 && !isDefaultDay ? 19 * 60 : usual; // S009: 다른 날 하원 19:00
   const time = d.time ?? baseTime;
-  const changed = d.escort !== undefined && d.escort !== cur || d.time !== undefined || !!d.msg || !isDefaultDay || (seg === 'arrival' && !!health);
+  const changed = absent || d.escort !== undefined && d.escort !== cur || d.time !== undefined || !!d.msg || !isDefaultDay || (seg === 'arrival' && !!health);
   const set = (patch) => setDraft((x) => ({ ...x, [seg]: { ...x[seg], ...patch } }));
 
   const screen = hp ? 'g-health' : confirm ? 'g-change-confirm' : open === 'escort' ? 'g-change-sheet' : open === 'time' ? 'g-time-sheet' : open === 'msg' ? 'g-msg-sheet' : `g-schedule-${seg}${calOpen ? '-cal' : ''}`;
@@ -65,7 +76,7 @@ export default function GuardianSchedule({ state, act, L, lang, first, seg, setS
   const headSmall = sel.length > 1 ? L(`${sel.length}日を選択しました`, `${sel.length}일을 선택했어요`)
     : isDefaultDay ? (seg === 'pickup' ? L('12月3日 登園の付き添い', '12월 3일 등원 동행') : L('12月4日 登園の付き添い', '12월 4일 등원 동행'))
       : L(`12月${dayLabel(sel[0])}日 登園の付き添い`, `12월 ${dayLabel(sel[0])}일 등원 동행`);
-  const ctaHealth = seg === 'arrival' && !changed;
+  const ctaHealth = seg === 'arrival' && !changed && !absent;
 
   // ── 시간 변경 시트(S017~S025)
   const timeSheet = () => {
@@ -126,7 +137,7 @@ export default function GuardianSchedule({ state, act, L, lang, first, seg, setS
             </div>
           </div>
           <button className="gsheet-cta g16" disabled={!ok} onClick={() => { set({ time: tmp?.t ?? time, reason: tmp?.reason, infect: tmp?.infect, file: tmp?.file, note: tmp?.note }); close(); }}>
-            {ext ? L('延長保育を申し込む', '연장보육 신청하기') : L('祖母に変更', '할머니로 변경')}
+            {ext ? L('延長保育を申し込む', '연장보육 신청하기') : L('時間を変更する', '시간 변경하기')}
           </button>
         </div>
       </div>
@@ -148,28 +159,45 @@ export default function GuardianSchedule({ state, act, L, lang, first, seg, setS
               <div className="ghp-sec">
                 <h3>{L('体温', '체온')}</h3>
                 <div className="ghp-temp"><label><input inputMode="decimal" value={hp.temp} placeholder="36.5" onChange={(e) => setHp((x) => ({ ...x, temp: e.target.value.replace(/[^0-9.]/g, '').slice(0, 4) }))} /><span>℃</span></label><small>{L('今朝測った体温を入力してください', '오늘 아침 잰 체온을 입력해 주세요')}</small></div>
-                <div className="gs-row" onClick={() => setHp((x) => ({ ...x, at: '7:30' }))}><span>{L('測った時刻', '잰 시각')}</span><b className={hp.at ? 'val' : ''}>{hp.at || L('入力する', '입력하기')}<img src={`${G}row-chev.svg`} alt="" /></b></div>
+                <div className="gs-row" onClick={() => setTp({ key: 'at', v: [toMin(hp.at) ?? 7 * 60 + 30] })}><span>{L('測った時刻', '잰 시각')}</span><b className={hp.at ? 'val' : ''}>{hp.at || L('入力する', '입력하기')}<img src={`${G}row-chev.svg`} alt="" /></b></div>
               </div>
               <div className="ghp-sec">
                 <h3>{L('今日の体調', '오늘의 컨디션')}</h3>
                 <div className="ghp-list">
-                  <div className="gs-row" onClick={() => setHp((x) => ({ ...x, sleep: '21:00 ~ 7:00' }))}><span>{L('昨夜の睡眠', '어젯밤 수면')}</span><b className={hp.sleep ? 'val' : ''}>{hp.sleep || L('入力する', '입력하기')}<img src={`${G}row-chev.svg`} alt="" /></b></div>
+                  <div className="gs-row" onClick={() => setTp({ key: 'sleep', v: hp.sleep ? hp.sleep.split(' ~ ').map(toMin) : [21 * 60, 7 * 60] })}><span>{L('昨夜の睡眠', '어젯밤 수면')}</span><b className={hp.sleep ? 'val' : ''}>{hp.sleep || L('入力する', '입력하기')}<img src={`${G}row-chev.svg`} alt="" /></b></div>
                   {ch(L('朝ごはん', '아침밥'), [['少なめ', '적게'], ['ふつう', '보통'], ['たくさん', '많이']], 'meal')}
-                  {ch(L('朝ごはん', '아침밥'), [['出た', '나왔어요'], ['出ていない', '안 나왔어요']], 'poop')}
-                  {ch(L('朝ごはん', '아침밥'), [['良い', '좋음'], ['ふつう', '보통'], ['良くない', '안 좋음']], 'mood')}
+                  {ch(L('排便', '배변'), [['出た', '나왔어요'], ['出ていない', '안 나왔어요']], 'poop')}
+                  {ch(L('機嫌', '기분'), [['良い', '좋음'], ['ふつう', '보통'], ['良くない', '안 좋음']], 'mood')}
                 </div>
               </div>
               <div className="ghp-sec">
                 <h3>{L('今日のお願い', '오늘의 부탁')}</h3>
                 <div className="ghp-list">
-                  {ch(L('朝ごはん', '아침밥'), [['いつも通り', '평소대로'], ['休ませてください', '쉬게 해 주세요']], 'req')}
+                  {ch(L('お願い', '부탁'), [['いつも通り', '평소대로'], ['休ませてください', '쉬게 해 주세요']], 'req')}
                   <div className="gt-q"><p>{L('その他', '기타')}</p><label className="gtext"><textarea maxLength={100} value={hp.other} placeholder={L('例）少し鼻水が出ています', '예) 콧물이 조금 나요')} onChange={(e) => setHp((x) => ({ ...x, other: e.target.value }))} /><small><em>{hp.other.length}</em>/100</small></label></div>
                 </div>
               </div>
             </div>
-            <button className="gs-cta static" disabled={!hp.temp} onClick={() => { setHealth(hp); setHp(null); }}>{L('祖母に変更', '할머니로 변경')}</button>
+            <button className="gs-cta static" disabled={!hp.temp} onClick={() => { setHealth(hp); setHp(null); }}>{L('提出する', '제출하기')}</button>
           </div>
         </div>
+        {tp && (
+          <div className="gdim" onClick={() => setTp(null)}>
+            <div className="gsheet gt" role="dialog" onClick={(e) => e.stopPropagation()}>
+              <img className="handle" src={`${G}handle2.svg`} alt="" />
+              <div className="gt-body">
+                <h2>{tp.key === 'at' ? L('体温を測った時刻', '체온을 잰 시각') : L('昨夜の睡眠', '어젯밤 수면')}</h2>
+                <div className="gt-main">{tp.v.map((m, i) => (
+                  <div key={i} className="gt-pick">
+                    {tp.key === 'sleep' && <p className="gt-note">{i === 0 ? L('寝た時刻', '잠든 시각') : L('起きた時刻', '일어난 시각')}</p>}
+                    {picker(m, (dm) => setTp((x) => ({ ...x, v: x.v.map((y, j) => (j === i ? (y + dm + 1440) % 1440 : y)) })))}
+                  </div>
+                ))}</div>
+              </div>
+              <button className="gsheet-cta g16" onClick={() => { setHp((x) => ({ ...x, [tp.key]: tp.v.map(fmt).join(' ~ ') })); setTp(null); }}>{L('入力する', '입력하기')}</button>
+            </div>
+          </div>
+        )}
       </div>
     );
   }
@@ -180,7 +208,7 @@ export default function GuardianSchedule({ state, act, L, lang, first, seg, setS
     <>
       <div className="gsh">
         <b>{first}<img src={`${G}chev-down2.svg`} alt="" /></b>
-        <span className="gs-toggle"><i className="on">{L('出席', '출석')}</i><i>{L('欠席', '결석')}</i></span>
+        <span className="gs-toggle"><i className={absent ? '' : 'on'} role="button" onClick={() => setAbsent(false)}>{L('出席', '출석')}</i><i className={absent ? 'on' : ''} role="button" onClick={() => setAbsent(true)}>{L('欠席', '결석')}</i></span>
       </div>
       <div className={`gs ${calOpen ? 'open' : ''}`}>
         <div className="gs-cal">
@@ -255,7 +283,7 @@ export default function GuardianSchedule({ state, act, L, lang, first, seg, setS
               <h2>{L('先生への伝言', '선생님께 전할 말')}</h2>
               <label className="gtext"><textarea maxLength={100} value={tmp?.msg ?? ''} placeholder={L('例）ぐっすり眠れて、今朝はとても元気です。', '예) 푹 자서 오늘 아침 아주 건강해요.')} onChange={(e) => setTmp({ msg: e.target.value })} /><small><em>{(tmp?.msg ?? '').length}</em>/100</small></label>
             </div>
-            <button className="gsheet-cta g16" disabled={!(tmp?.msg)} onClick={() => { set({ msg: tmp.msg }); close(); }}>{L('祖母に変更', '할머니로 변경')}</button>
+            <button className="gsheet-cta g16" disabled={!(tmp?.msg)} onClick={() => { set({ msg: tmp.msg }); close(); }}>{L('伝言を残す', '전할 말 남기기')}</button>
           </div>
         </div>
       )}
@@ -264,14 +292,14 @@ export default function GuardianSchedule({ state, act, L, lang, first, seg, setS
           <div className="gmodal" role="dialog">
             <img className="handle" src={`${G}handle2.svg`} alt="" />
             <div className="gmodal-in">
-              <div className="gmodal-t"><h2>{L('変更前にご確認ください', '변경 전에 확인해 주세요')}</h2><p>{L(`12月4日 (金) は${person.relation}が送ります`, `12월 4일 (금)은 ${person.relation}이(가) 데려다줘요`)}</p></div>
-              <div className="gmodal-items">
+              <div className="gmodal-t"><h2>{L('変更前にご確認ください', '변경 전에 확인해 주세요')}</h2><p>{absent ? L('12月4日 (金) は欠席します', '12월 4일 (금)은 결석해요') : L(`12月4日 (金) は${person.relation}が送ります`, `12월 4일 (금)은 ${person.relation}이(가) 데려다줘요`)}</p></div>
+              {!absent && <div className="gmodal-items">
                 <div><i className="ic1"><img src={`${G}m-ic1.svg`} alt="" /></i><span><b>{L(`この日は${person.relation}に変わります`, `이날은 ${person.relation}(으)로 바뀌어요`)}</b><small>{L('代理人の設定より優先されます', '대리인 설정보다 우선돼요')}</small></span></div>
                 <div><img className="ic2" src={`${G}m-ic2.svg`} alt="" /><span><b>{L('朝に健康情報の入力が必要です', '아침에 건강 정보 입력이 필요해요')}</b><small>{L(`入力がないと${person.relation}が送ることはできません`, `입력하지 않으면 ${person.relation}이(가) 데려다줄 수 없어요`)}</small></span></div>
-              </div>
+              </div>}
               <button className="gmodal-cta" onClick={async () => {
                 const escortChanged = seg === 'pickup' && d.escort !== undefined && d.escort !== cur;
-                if (!escortChanged || await act('change_assignment', { agentId: d.escort })) { setConfirm(false); setDraft((x) => ({ ...x, [seg]: {} })); setSel(['3']); if (seg === 'arrival') setHealth(null); }
+                if (!escortChanged || await act('change_assignment', { agentId: d.escort })) { setConfirm(false); setDraft((x) => ({ ...x, [seg]: {} })); setSel(['3']); setAbsent(false); if (seg === 'arrival') setHealth(null); }
               }}>{L('この内容で変更', '이 내용으로 변경')}</button>
             </div>
             <button className="gmodal-close" onClick={() => setConfirm(false)}>{L('閉じる', '닫기')}</button>

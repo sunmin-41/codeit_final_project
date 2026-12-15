@@ -21,6 +21,8 @@ export default function GuardianHistory({ state, L, lang, first, onScreen }) {
   const [open, setOpen] = useState(false); // 주·월 달력 펼침(S047·S050)
   const [list, setList] = useState('rec'); // 주·월 아래 탭(S045·S046)
   const [detail, setDetail] = useState(null); // 상세(S051~S054)
+  const [day, setDay] = useState('0-4'); // 고른 날짜(행-열). 기본은 오늘 12월 3일
+  const [dayOpen, setDayOpen] = useState(false); // 일 보기 달력 펼침
 
   const screen = detail ? 'g-history-detail' : mode === 'day' ? 'g-history' : `g-history-${mode}`;
   useEffect(() => { onScreen?.(screen); }, [screen, onScreen]);
@@ -30,6 +32,11 @@ export default function GuardianHistory({ state, L, lang, first, onScreen }) {
   const escort = state.assignment.agentId === 'self' ? L('自分', '본인') : agent ? `${agent.relation} (${agent.name})` : '—';
   const time = (iso) => (iso ? new Date(iso).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }) : '--:--');
   const week = (lang === 'ko' ? '일월화수목금토' : '日月火水木金土').split('');
+  const [dr, dc] = day.split('-').map(Number);
+  const isToday = day === '0-4';
+  const dayNum = MONTH[dr][dc][0];
+  const future = dr > 0 || dc > 4; // 오늘(3일)보다 뒤: 아직 기록이 없고 예정만 있음
+  const dayLabel = isToday ? L('今日', '오늘') : L(`12月${dayNum}日`, `12월 ${dayNum}일`);
   const pick = (m) => { setMode(m); setMenu(false); setOpen(false); };
 
   const rows = (items) => <div className="gy-rows">{items.map(([k, v]) => <div key={k}><span>{k}</span><b>{v}</b></div>)}</div>;
@@ -46,7 +53,7 @@ export default function GuardianHistory({ state, L, lang, first, onScreen }) {
   const msg = (
     <div className="gy-msg">
       <div className="me"><small>{L('わたし · 09:12', '나 · 09:12')}</small><p>{L('今日は叔母がお迎えに行きます。水泳\nバッグも持たせてください', '오늘은 이모가 데리러 가요. 수영\n가방도 챙겨 주세요')}</p></div>
-      <div className="t"><small>{L('先生 · 16:34', '선생님 · 16:34')}</small><p>{L('水泳バッグを持たせますね', '수영 가방 챙겨 보낼게요')}</p></div>
+      <div className="gy-tch"><small>{L('先生 · 16:34', '선생님 · 16:34')}</small><p>{L('水泳バッグを持たせますね', '수영 가방 챙겨 보낼게요')}</p></div>
     </div>
   );
   const ext = (fee, span, fare) => (
@@ -130,22 +137,37 @@ export default function GuardianHistory({ state, L, lang, first, onScreen }) {
               <div className="gs-grid">
                 {head(L('2026年12月', '2026년 12월'))}
                 <div className="gs-week">{week.map((x) => <span key={x}>{x}</span>)}</div>
-                <div className="gs-days">{WEEK_ROW.map(([n, k]) => <span key={n} className={n === '3' ? 'sel' : k}>{n === '3' && <img src={`${G}cal-frog2.svg`} alt="" />}<em>{n}</em></span>)}</div>
-                <i className="gs-dot red" />
+                {(dayOpen ? MONTH : [WEEK_ROW]).map((r, ri) => (
+                  <div key={ri} className="gs-days">{r.map(([n, k], ci) => {
+                    const key = `${ri}-${ci}`; const on = key === day; const can = k === 'p' || k === 'w';
+                    return <span key={ci} className={on ? 'sel' : k} role={can ? 'button' : undefined} onClick={can ? () => setDay(key) : undefined}>{on && <img src={`${G}cal-frog2.svg`} alt="" />}<em>{n}</em></span>;
+                  })}</div>
+                ))}
+                {!dayOpen && <i className="gs-dot red" />}
               </div>
-              {legend}
-              <img className="gs-more" src={`${G}cal-chev.svg`} alt="" />
+              {!dayOpen && legend}
+              <img className="gs-more" src={`${G}${dayOpen ? 'cal-chev-up' : 'cal-chev'}.svg`} alt="" onClick={() => setDayOpen((v) => !v)} />
               <div className="gy-card">
                 <div className="gh-tabs">{[['arrival', '登園', '등원'], ['pickup', '降園', '하원']].map(([v, ja, ko]) => <button key={v} className={seg === v ? 'on' : ''} onClick={() => setSeg(v)}>{L(ja, ko)}</button>)}</div>
                 <div className="gy-cbody">
                   <div className="gh-head"><div className="gh-daycare"><div><img src={`${G}daycare.png`} alt="" /></div></div>
-                    <div><small>{L('今日の降園', '오늘의 하원')}</small>
-                      <h2>{h.state === 'done' ? <><em>{time(h.doneAt)}</em>{L('に引き渡しました', '에 인계했어요')}</> : <><em>14:00</em>{L('にお迎え予定です', '에 데리러 갈 예정이에요')}</>}</h2></div></div>
+                    <div><small>{dayLabel}{seg === 'arrival' ? L('の登園', '의 등원') : L('の降園', '의 하원')}</small>
+                      <h2>{future
+                        ? (seg === 'arrival' ? <><em>08:30</em>{L('に登園予定です', '에 등원 예정이에요')}</> : <><em>14:00</em>{L('にお迎え予定です', '에 데리러 갈 예정이에요')}</>)
+                        : seg === 'arrival'
+                        ? <><em>08:05</em>{L('に登園しました', '에 등원했어요')}</>
+                        : isToday && h.state === 'done' ? <><em>{time(h.doneAt)}</em>{L('に引き渡しました', '에 인계했어요')}</>
+                          : isToday ? <><em>14:00</em>{L('にお迎え予定です', '에 데리러 갈 예정이에요')}</> : <><em>16:30</em>{L('に降園しました', '에 하원했어요')}</>}</h2></div></div>
                   <div className="gy-rows">
-                    <div><span>{L('送ってくれた人', '데려다준 사람')}</span><b>{escort}</b></div>
-                    <div className="fl" onClick={() => setFlow((v) => !v)}><span>{L('登園の流れ', '등원 흐름')}</span><b>07:45 ~ 08:05<img className={flow ? 'up' : ''} src={`${G}flow-chev.svg`} alt="" /></b></div>
+                    {seg === 'arrival'
+                      ? <div><span>{future ? L('送る人', '데려다줄 사람') : L('送ってくれた人', '데려다준 사람')}</span><b>{isToday ? escort : L('自分', '본인')}</b></div>
+                      : <div><span>{future ? L('お迎えに行く人', '데리러 갈 사람') : L('お迎えの人', '데리러 간 사람')}</span><b>{isToday ? escort : L('自分', '본인')}</b></div>}
+                    {!future && <div className="fl" onClick={() => setFlow((v) => !v)}><span>{seg === 'arrival' ? L('登園の流れ', '등원 흐름') : L('降園の流れ', '하원 흐름')}</span><b>{seg === 'arrival' ? '07:45 ~ 08:05' : isToday ? '13:10 ~ 14:00' : '16:10 ~ 16:30'}<img className={flow ? 'up' : ''} src={`${G}flow-chev.svg`} alt="" /></b></div>}
                   </div>
-                  {flow && <ol className="gh-line gy-line">{[['07:45', L('健康情報を入力', '건강 정보 입력')], ['09:02', L('正門でQR認証・叔母(ゆい)', '정문에서 QR 인증・이모(유이)')], ['09:12', L('先生に引き渡し', '선생님께 인계')]].map(([t, s]) => <li key={t} className="on"><img src={`${G}dot.svg`} alt="" /><time>{t}</time><span>{s}</span></li>)}</ol>}
+                  {flow && !future && <ol className="gh-line gy-line">{(seg === 'arrival'
+                    ? [['07:45', L('健康情報を入力', '건강 정보 입력')], ['09:02', L('正門でQR認証・叔母(ゆい)', '정문에서 QR 인증・이모(유이)')], ['09:12', L('先生に引き渡し', '선생님께 인계')]]
+                    : [[isToday ? '13:10' : '16:10', L('先生が降園準備を開始', '선생님이 하원 준비 시작')], [isToday ? '13:58' : '16:28', isToday ? L(`正門でQR認証・${agent?.relation || '自分'}`, `정문에서 QR 인증・${agent?.relation || '본인'}`) : L('正門でQR認証・自分', '정문에서 QR 인증・본인')], [isToday ? '14:00' : '16:30', L('引き渡し完了', '인계 완료')]]
+                  ).map(([t, s], i) => <li key={i} className={seg === 'pickup' && isToday && h.state !== 'done' && i > 0 ? '' : 'on'}><img src={`${G}dot.svg`} alt="" /><time>{t}</time><span>{s}</span></li>)}</ol>}
                 </div>
               </div>
             </section>

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useLang } from './Lang';
 import GuardianSchedule from './GuardianSchedule';
 import GuardianHistory from './GuardianHistory';
-import GuardianAgents from './GuardianAgents';
+import GuardianAgents, { FAMISAPO } from './GuardianAgents';
 
 const G = '/assets/fig/g/';
 
@@ -17,6 +17,7 @@ export default function GuardianApp({ state, act }) {
   const [hsub, setHsub] = useState('g-history'); // 출결 기록 안에서 보고 있는 화면
   const [asub, setAsub] = useState('g-agents-list'); // 대리인 관리 안에서 보고 있는 화면
   const [view, setView] = useState({ name: 'list' });
+  const [extra, setExtra] = useState(FAMISAPO); // Figma 목록의 ファミサポ(미션과 무관, 화면 안에서만 수정)
   const child = state.children[0];
   const first = child.kana.split(' ')[1] || child.kana; // Figma: 「はると」(히라가나)
   const agent = state.agents.find((a) => a.id === state.assignment.agentId);
@@ -91,7 +92,7 @@ export default function GuardianApp({ state, act }) {
         ))}
         <i className="gtab-home" />
       </nav>
-      {tab === 'agents' && <GuardianAgents {...{ state, act, L, view, setView }} onScreen={setAsub} />}
+      {tab === 'agents' && <GuardianAgents {...{ state, act, L, view, setView, extra, setExtra }} onScreen={setAsub} />}
       {tab === 'history' && <GuardianHistory {...{ state, L, lang, first }} onScreen={setHsub} />}
       {tab === 'schedule' && <GuardianSchedule {...{ state, act, L, lang, first, seg, setSeg }} open={sheet} setOpen={setSheet} onScreen={setSub} />}
     </div>

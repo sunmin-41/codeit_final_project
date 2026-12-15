@@ -6,13 +6,20 @@ import { validateAgent } from '@/lib/domain';
 const G = '/assets/fig/g/';
 const KEYS = ['name', 'kana', 'relation', 'phone', 'birthDate', 'occupation'];
 const EMPTY = { name: '', kana: '', relation: '', phone: '', birthDate: '', occupation: '' };
-const ME = { name: '佐藤 美咲', kana: 'さとう みさき' };
+// Figma S055·S056 목록의 사람 구성: 보호자(자분·パパ) + 대리인(미션 대리인들 + ファミサポ 미인증)
+const GUARDIANS = [
+  { relation: ['自分', '나'], name: '佐藤 美咲', kana: 'さとう みさき', photo: `${G}av-me.png` },
+  { relation: ['パパ', '아빠'], name: '矢野 葵', kana: 'やの あおい', photo: `${G}av-papa.png` },
+];
+// Figma S064(ファミサポ 상세) 값. 미션과 상관없는 사람이라 화면 안에서만 관리한다
+export const FAMISAPO = { id: 'fig-famisapo', name: '矢野 結衣', kana: 'やの ゆい', relation: 'ファミサポ (提供会員)', phone: '090-8823-1046', birthDate: '1974-06-22', occupation: '主婦', photo: `${G}av-famisapo.png`, verified: false };
 
 // 날짜: 입력은 2004/08/21, 저장은 2004-08-21
 const toIso = (v) => { const m = String(v).trim().match(/^(\d{4})[/-](\d{1,2})[/-](\d{1,2})$/); return m ? `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}` : String(v).trim(); };
 const toSlash = (v) => (v ? String(v).replace(/-/g, '/') : '');
 
-export default function GuardianAgents({ state, act, L, view, setView, onScreen }) {
+export default function GuardianAgents({ state, act, L, view, setView, onScreen, extra, setExtra }) {
+  const agents = [...state.agents, extra];
   const set = (patch) => setView((v) => ({ ...v, ...patch }));
   const [menu, setMenu] = useState(false);
   const isVerified = (a) => a.verified !== false;
@@ -177,7 +184,7 @@ export default function GuardianAgents({ state, act, L, view, setView, onScreen 
           <div className="ga-msg r"><h2>{ok ? L('顔がよく見えます', '얼굴이 잘 보여요') : L('顔がよく見えません', '얼굴이 잘 보이지 않아요')}</h2><p>{ok ? L('この写真で正門の本人確認を行います', '이 사진으로 정문에서 본인 확인을 해요') : L('顔が隠れてよく見えませんでした', '얼굴이 가려져 잘 보이지 않았어요')}</p></div>
           <div className="ga-cta3">
             <button onClick={() => set({ step: ok ? 'confirm' : 'photo' })}>{ok ? L('この写真で登録する', '이 사진으로 등록하기') : L('えらびなおす', '다시 고르기')}</button>
-            <button className="t" onClick={() => set({ step: 'photo' })}>{L('別の写真を選ぶ', '다른 사진 고르기')}</button>
+            <button className="tx" onClick={() => set({ step: 'photo' })}>{L('別の写真を選ぶ', '다른 사진 고르기')}</button>
           </div>
         </div>
       );
@@ -210,7 +217,7 @@ export default function GuardianAgents({ state, act, L, view, setView, onScreen 
 
   // ─── 상세·수정 ───
   if (view.name === 'detail' || view.name === 'edit') {
-    const a = state.agents.find((x) => x.id === view.id);
+    const a = agents.find((x) => x.id === view.id);
     if (!a) return null;
     if (view.name === 'edit') {
       const k = view.field; const v = view.value;
@@ -218,7 +225,7 @@ export default function GuardianAgents({ state, act, L, view, setView, onScreen 
       const err = errOf(data, k);
       const changed = (k === 'birthDate' ? toIso(v) : v.trim()) !== a[k];
       const ok = changed && String(v).trim() && !err;
-      const save = async () => { if (ok && await act('update_agent', { id: a.id, [k]: k === 'birthDate' ? toIso(v) : v.trim() })) setView({ name: 'detail', id: a.id }); };
+      const save = async () => { if (!ok) return; if (a.id === extra.id) { setExtra((x) => ({ ...x, [k]: k === 'birthDate' ? toIso(v) : v.trim() })); setView({ name: 'detail', id: a.id }); return; } if (await act('update_agent', { id: a.id, [k]: k === 'birthDate' ? toIso(v) : v.trim() })) setView({ name: 'detail', id: a.id }); };
       return (
         <div className="ga">
           {back(() => setView({ name: 'detail', id: a.id }))}
@@ -245,15 +252,16 @@ export default function GuardianAgents({ state, act, L, view, setView, onScreen 
   }
 
   // ─── 목록(S055·S056) ───
-  const verified = state.agents.filter(isVerified).length;
-  const pending = state.agents.length - verified;
+  const total = GUARDIANS.length + agents.length;
+  const pending = agents.filter((x) => !isVerified(x)).length;
+  const verified = total - pending;
   return (
     <>
       <div className="gah"><b>{state.children[0].kana.split(' ')[1]}<img src={`${G}chev-down2.svg`} alt="" /></b></div>
       <div className="gal" data-scroll>
         <section className="gal-top">
           <div className="gal-stat">
-            <div><b>{state.agents.length}</b><small>{L('登録した代理人', '등록한 대리인')}</small></div><i />
+            <div><b>{total}</b><small>{L('登録した代理人', '등록한 대리인')}</small></div><i />
             <div><b>{verified}</b><small>{L('認証済み', '인증 완료')}</small></div><i />
             <div><b>{pending}</b><small>{L('認証前', '인증 전')}</small></div>
           </div>
@@ -262,12 +270,12 @@ export default function GuardianAgents({ state, act, L, view, setView, onScreen 
         <section className="gal-list">
           <h2>{L('代理人一覧', '대리인 목록')}</h2>
           <div className="grp"><small>{L('保護者', '보호자')}</small>
-            <div className="gal-row"><img className="av" src={`${G}av-me.png`} alt="" /><p><b>{L('自分', '나')}</b><small>{ME.name} ({ME.kana})</small></p><img src={`${G}row-chev.svg`} alt="" /></div>
+            {GUARDIANS.map((g) => <div key={g.name} className="gal-row"><img className="av" src={g.photo} alt="" /><p><b>{L(...g.relation)}</b><small>{g.name} ({g.kana})</small></p><img src={`${G}row-chev.svg`} alt="" /></div>)}
           </div>
           <div className="grp"><small>{L('代理人', '대리인')}</small>
-            {state.agents.map((a) => (
+            {agents.map((a) => (
               <div className="gal-row" key={a.id} role="button" onClick={() => setView({ name: 'detail', id: a.id })}>
-                <img className="av" src={a.photo} alt="" /><p><b>{a.relation}{!isVerified(a) && <em>{L('未認証', '미인증')}</em>}</b><small>{a.name} ({a.kana})</small></p><img src={`${G}row-chev.svg`} alt="" />
+                <img className="av" src={a.photo} alt="" /><p><b>{a.relation.split(' (')[0]}{!isVerified(a) && <em>{L('未認証', '미인증')}</em>}</b><small>{a.name} ({a.kana})</small></p><img src={`${G}row-chev.svg`} alt="" />
               </div>
             ))}
           </div>
