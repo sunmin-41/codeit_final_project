@@ -138,6 +138,7 @@ export default function SessionPage({ params }) {
           <Box id="numbers" title={<>{L('テスト用の番号（参加者に伝える）', '테스트용 번호 (참가자에게 알려주기)')}</>} open={!closed.has('numbers')} onToggle={() => toggleBox('numbers')}><dl className="secret-list">
             <div><dt>{L('マイナンバーカードの暗証番号（4桁）', '마이넘버카드 비밀번호 (4자리)')}<small>{L('正門の機器：カードの後に入力', '정문 장치: 카드 태그 다음에 입력')}</small></dt><dd>{s.secrets.pin}</dd></div>
             <div><dt>{L('初回認証コード（6桁）', '최초 인증 코드 (6자리)')}<small>{L('初めて来た代理人（A2）だけ：顔認証の後に入力', '처음 온 대리인(A2)만: 얼굴 인식 다음에 입력')}</small></dt><dd>{s.secrets.code}</dd></div>
+            <div><dt>{L('QRコードの番号（16桁）', 'QR 코드 번호 (16자리)')}<small>{L('正門の機器：QRが読み取れない時「コードを直接入力する」で入力', '정문 장치: QR이 인식되지 않을 때 「코드 직접 입력하기」에 입력')}</small></dt><dd>{s.secrets.qr?.replace(/(\d{4})(?=\d)/g, '$1 ')}</dd></div>
           </dl></Box>
           <Box id="task" title={<>{L('課題の進行', '과업 진행')} · {m.finished ? texts[lang]['mission.adminFinished'] : `${L('ミッション', '미션')} ${m.index + 1} / ${m.total}`}</>} open={!closed.has('task')} onToggle={() => toggleBox('task')}>
             {!m.finished && <p className="rule">{L('完了条件', '완료 조건')}: <b>{L(...MISSION_RULE[s.task])}</b><br /><small>{L('条件を満たすとすぐ次のミッションへ進みます', '조건을 채우면 바로 다음 미션으로 넘어갑니다')}</small></p>}

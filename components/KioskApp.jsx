@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLang } from './Lang';
+import { CODE_LIMIT_SEC } from '../lib/domain';
 
 const A = '/assets/';
 const M = '/assets/fig/main/';
@@ -15,15 +16,20 @@ export default function KioskApp({ state, act }) {
   const { L, lang, setLang } = useLang();
   const [input, setInput] = useState('');
   const [access, setAccess] = useState({ larger: false, lower: false, voice: false });
-  const [printed, setPrinted] = useState(false);
+  const [printed, setPrinted] = useState(null); // 인쇄 선택 뒤: 'printing'(S162, 3초) → 'done'(S164)
   const [reading, setReading] = useState(false);
   const [faceStep, setFaceStep] = useState(null); // 촬영 시작 후: align(2초) → turn(2초) → 판정
+  const [qrOpen, setQrOpen] = useState(false); // S150 「QRコードを読み取る」 → S152
+  const [qrPopup, setQrPopup] = useState(false); // S156 코드 직접 입력 팝업
+  const [qrInput, setQrInput] = useState('');
+  const [codeStart, setCodeStart] = useState(null); // 인증 코드를 보낸 시각(이 기기 기준)
+  const [tick, setTick] = useState(0);
   const F = '/assets/fig/';
   const inner = useRef(null);
   const [shift, setShift] = useState(0);
   const a = state.auth; const call = state.staffCall;
   const step = call && call.status !== 'closed' ? 'staff' : a.status === 'none' ? 'main' : a.status === 'unregistered' ? 'unregistered' : a.status === 'failed' ? 'failed'
-    : a.status === 'verified' ? (printed ? 'done' : 'print') : a.step === 'face' && faceStep ? `face-${faceStep}` : a.step === 'qr' && a.fromUnregistered ? 'qrguide' : a.step === 'card' ? (reading ? 'reading' : a.failure === 'card' ? 'unread' : 'card') : a.step;
+    : a.status === 'verified' ? (a.flowDone ? 'main' : printed === 'printing' ? 'printing' : printed ? 'done' : 'print') : a.step === 'face' && faceStep ? `face-${faceStep}` : a.step === 'qr' ? (a.qrRead ? 'qrread' : qrOpen ? 'qr' : 'qrguide') : a.step === 'code' && !a.codeSentAt ? 'codeintro' : a.step === 'card' ? (reading ? 'reading' : a.failure === 'card' ? 'unread' : 'card') : a.step;
   // 카드를 대면 '인식 중'을 3초 보여준 뒤 비밀번호로 넘어간다
   useEffect(() => {
     if (!reading) return undefined;
@@ -42,7 +48,28 @@ export default function KioskApp({ state, act }) {
     return () => clearTimeout(t);
   }, [faceStep]);
   useEffect(() => { if (a.step !== 'face') setFaceStep(null); }, [a.step]);
-  useEffect(() => { setInput(''); if (a.status === 'none') setPrinted(false); }, [a.step, a.status, a.attempts]);
+  useEffect(() => { setQrOpen(false); setQrPopup(false); setQrInput(''); }, [a.step, a.status]);
+  useEffect(() => { if (a.failure === 'qrcode') setQrInput(''); }, [a.failure, a.attempts, state.auth]);
+  // S154: 읽은 코드를 3초 보여 준 뒤 확인 완료
+  useEffect(() => {
+    if (!a.qrRead) return undefined;
+    const t = setTimeout(() => act('kiosk_qr_done'), 3000);
+    return () => clearTimeout(t);
+  }, [a.qrRead]);
+  // S162 인쇄 중 3초 → S164, S164는 10초 뒤(또는 「最初に戻る」) 처음 화면으로
+  useEffect(() => {
+    if (step !== 'printing' && step !== 'done') return undefined;
+    const t = setTimeout(() => (step === 'printing' ? setPrinted('done') : act('kiosk_finish')), step === 'printing' ? 3000 : 10000);
+    return () => clearTimeout(t);
+  }, [step]);
+  // 최초 인증 코드 남은 시간: 보낸 순간부터 실제로 줄어든다
+  useEffect(() => { setCodeStart(a.codeSentAt ? Date.now() : null); }, [a.codeSentAt]);
+  useEffect(() => {
+    if (!codeStart) return undefined;
+    const t = setInterval(() => setTick((n) => n + 1), 1000);
+    return () => clearInterval(t);
+  }, [codeStart]);
+  useEffect(() => { setInput(''); if (a.status === 'none') setPrinted(null); }, [a.step, a.status, a.attempts]);
   useEffect(() => {
     if (!access.voice || typeof speechSynthesis === 'undefined') return;
     speechSynthesis.cancel();
@@ -74,6 +101,37 @@ export default function KioskApp({ state, act }) {
         ))}
       </div>
       <Btn box={[64, 1200, 952, 124]} kind={input.length === length ? 'green' : 'off'} onClick={() => input.length === length && submit(input)}>{L('確認', '확인')}</Btn>
+    </>
+  );
+
+  const qrScreen = (code) => (
+    <>
+      <button className="kback" aria-label="back" onClick={() => !code && setQrOpen(false)}><img src={`${F}code/back.svg`} alt="" /></button>
+      <Title>{L('QRコードを読み取ります', 'QR코드를 스캔해주세요')}</Title>
+      <Sub>{L('LINEに届いたQRコードを\n画面下の読み取り口にかざしてください', 'LINE으로 전송드린 QR 코드를\n기기 아래 스캐너에 인식시켜주세요')}</Sub>
+      {qrPopup
+        ? <div className="kcrop" style={at(64, 434, 952, 666)}><img src={`${F}qr/scan-popup.png`} alt="" style={{ left: '7.3%', top: '-17.81%', width: '85.45%', height: '122.15%' }} /></div>
+        : <button className="kcrop ktap" style={at(64, 434, 952, 666)} aria-label="qr" onClick={() => !code && act('kiosk_qr')}><img src={`${F}qr/scan.png`} alt="" style={{ left: '6.16%', top: '-12.69%', width: '87.71%', height: '125.38%' }} /></button>}
+      <div className="kqr-field" style={at(64, 1200, 952, 124)}><span>{L('コード', '코드')}</span><b>{code || '-'}</b></div>
+      <button className="kqr-direct" style={at(64, 1348, 952, 124)} onClick={() => !code && setQrPopup(true)}>{L('コードを直接入力する', '코드 직접 입력하기')}</button>
+      {qrPopup && <>
+        <div className="kdim" />
+        <div className="kqrpop" role="dialog">
+          <button className="kpin-close" aria-label="close" onClick={() => { setQrPopup(false); setQrInput(''); }}><img src={`${F}qr/close.svg`} alt="" /></button>
+          <div className="kpin-head"><h1 data-speak>{L('コードを入力してください', '코드를 입력해주세요')}</h1><p data-speak>{L('QRコードの下に表示されている\n番号を入力してください', 'QR 코드 아래에 표시된\n번호를 입력해주세요')}</p></div>
+          <div className="kqrpop-code" data-mask-tap data-mask>
+            {[0, 1, 2, 3].flatMap((g) => [...(g ? [<em key={`d${g}`}>-</em>] : []), <b key={g} data-mask-text>{qrInput.slice(g * 4, g * 4 + 4)}</b>])}
+          </div>
+          <div className="kpin-pad kqrpop-pad" data-mask-tap>
+            {['1', '2', '3', '4', '5', '6', '7', '8', '9', 'clear', '0', 'del'].map((d) => (
+              <button key={d} aria-label={d} onClick={() => setQrInput((v) => (d === 'clear' ? '' : d === 'del' ? v.slice(0, -1) : (v + d).slice(0, 16)))}>
+                {d === 'clear' ? <small>{L('クリア', '전체 삭제')}</small> : d === 'del' ? <img src={`${F}code/del.svg`} alt="" /> : d}
+              </button>
+            ))}
+          </div>
+          <button className="kpin-ok kqrpop-ok" onClick={() => qrInput.length === 16 && act('kiosk_qr', { qr: qrInput })}>{L('確認', '확인')}</button>
+        </div>
+      </>}
     </>
   );
 
@@ -182,39 +240,82 @@ export default function KioskApp({ state, act }) {
         {help}
       </>
     ),
-    code: () => (
+    // Figma 4187:7808(S142) 처음 온 대리인 안내
+    codeintro: () => (
       <>
-        <Title>{a.failure === 'code' ? L('認証コードを入力', '인증 번호가 틀렸어요') : L('認証コードを入力', '인증 번호를 입력해주세요')}</Title>
-        <Sub red={a.failure === 'code'}>{a.failure === 'code' ? L(`もう一度入力してください（残り${5 - a.attempts}回）`, `다시 입력해주세요 (남은 횟수 ${5 - a.attempts}회)`) : L('初めてのご来園です。LINEに6桁の数字をお送りしました', '처음 오셨네요. 라인으로 6자리 숫자를 보내드렸어요')}</Sub>
-        {Pad({ length: 6, x: 64, y: 420, box: 164, submit: (code) => act('kiosk_code', { code }) })}
-        {help}
+        <Title>{L('はじめてのご来園ですね', '처음 오셨네요')}</Title>
+        <Sub>{L('安全な登降園のため\n登録済みの代理の方か確認します', '안전한 등하원을 위해\n등록된 대리인인지 확인할게요')}</Sub>
+        <div className="kcrop" style={at(64, 434, 952, 522)}><img src={`${F}code/first-visit.png`} alt="" style={{ left: '3.49%', top: '-37.46%', width: '93.99%', height: '171.38%' }} /></div>
+        <p className="kt k-note" style={at(64, 1056, 952, 120)} data-speak>{L('保護者アプリに登録された番号\n090-****-6789に認証コードを送信します', '보호자 앱에 등록된 번호\n090-****-6789로 인증 코드를 보낼게요')}</p>
+        <Btn box={[64, 1200, 952, 124]} onClick={() => act('kiosk_code_send')}>{L('認証コードを送信', '인증 코드 전송')}</Btn>
+        {helpAt(1348)}
       </>
     ),
-    qr: () => (
-      <>
-        <Title>{a.failure === 'qr' ? L('QRコードを読み取れませんでした', 'QR코드를 읽지 못했어요') : L('QRコードを読み取ります', 'QR코드를 스캔해주세요')}</Title>
-        <Sub red={a.failure === 'qr'}>{a.failure === 'qr' ? L('もう一度かざしてください', '다시 한번 인식시켜주세요') : L('LINEに届いたQRコードを\n画面下の読み取り口にかざしてください', 'LINE으로 전송드린 QR 코드를\n기기 아래 스캐너에 인식시켜주세요')}</Sub>
-        <button className="ktap" style={at(64, 434, 952, 666)} aria-label="qr" onClick={() => act('kiosk_qr')}><img src={`${A}qr-scan.png`} alt="" /></button>
-        {help}
-      </>
-    ),
+    // Figma 4187:7238(S144) 입력 · 7300(S146) 틀림 · 7362(S148) 시간 초과
+    code: () => {
+      const left = codeStart ? Math.max(0, CODE_LIMIT_SEC - Math.floor((Date.now() - codeStart) / 1000)) : CODE_LIMIT_SEC;
+      const expired = a.failure === 'expired' || left === 0 || !!state.faults?.codeTimeout;
+      const shown = expired ? 0 : left;
+      const mmss = `${String(Math.floor(shown / 60)).padStart(2, '0')}:${String(shown % 60).padStart(2, '0')}`;
+      const full = input.length === 6;
+      return (
+        <>
+          <button className="kback" aria-label="back" onClick={() => act('kiosk_code_back')}><img src={`${F}code/back.svg`} alt="" /></button>
+          <Title>{expired ? L('入力時間が過ぎました', '입력 시간이 지났어요') : L('認証コードを入力', '인증 코드를 입력해주세요')}</Title>
+          <p className={`kt k-sub ${expired || a.failure === 'code' ? 'red' : ''}`} style={at(64, 230, 952, 72)} data-speak>
+            {expired ? L('「再送信」で新しいコードを受け取れます', '「재전송」을 눌러 새 코드를 받아주세요')
+              : a.failure === 'code' ? L(`もう一度入力してください（残り${5 - a.attempts}回）`, `다시 입력해주세요 (남은 횟수 ${5 - a.attempts}회)`)
+              : L('LINEに6桁の数字をお送りしました', 'LINE으로 6자리 숫자를 보내드렸어요')}
+          </p>
+          <p className="kt k-timer" style={at(64, 342, 952, 60)}>{L(`残り時間 ${mmss}`, `남은 시간 ${mmss}`)}</p>
+          <div className="kcode-boxes" data-mask-tap data-mask>
+            {Array.from({ length: 6 }, (_, i) => i < input.length ? <span key={i} className="on" data-mask-text>{input[i]}</span>
+              : i === input.length ? <img key={i} src={`${F}code/box-focus.svg`} alt="" /> : <i key={i} />)}
+          </div>
+          <div className="kcode-pad" data-mask-tap>
+            {['1', '2', '3', '4', '5', '6', '7', '8', '9', 'clear', '0', 'del'].map((d) => (
+              <button key={d} aria-label={d} onClick={() => setInput((v) => (d === 'clear' ? '' : d === 'del' ? v.slice(0, -1) : (v + d).slice(0, 6)))}>
+                {d === 'clear' ? <small>{L('クリア', '전체 삭제')}</small> : d === 'del' ? <img src={`${F}code/del.svg`} alt="" /> : d}
+              </button>
+            ))}
+          </div>
+          <Btn box={[64, 1200, 464, 124]} kind={expired ? 'green' : 'mint'} onClick={() => act('kiosk_code_send')}>{L('再送信', '재전송')}</Btn>
+          <Btn box={[552, 1200, 464, 124]} kind={expired ? 'off' : 'green'} onClick={() => !expired && full && act('kiosk_code', { code: input })}>{L('確認', '확인')}</Btn>
+          {helpAt(1348)}
+        </>
+      );
+    },
+    // Figma 4187:6831(S152) QR 대기 · 6907(S154) 읽음 · 6846(S156) 코드 직접 입력 팝업
+    qr: () => qrScreen(''),
+    qrread: () => qrScreen(a.qrRead),
+    // Figma 4187:7618(S160) 인쇄 선택 · 7651(S162) 인쇄 중 · 7056(S164) 완료
     print: () => (
       <>
         <Title>{L('QRコードを確認しました', 'QR 인증이 완료됐어요')}</Title>
         <Sub>{L('提出用の登降園証明書を印刷しますか？', '제출용 등·하원 서류를 출력할까요?')}</Sub>
-        <Img src="print-choice.png" box={[244, 434, 591, 666]} />
-        <Btn box={[64, 1200, 464, 124]} kind="mint" onClick={() => setPrinted(true)}>{L('印刷しない', '출력 안함')}</Btn>
-        <Btn box={[552, 1200, 464, 124]} onClick={() => setPrinted(true)}>{L('印刷する', '출력하기')}</Btn>
-        {help}
+        <img className="kimg" src={`${F}print/choice.png`} style={at(244.5, 434, 591, 666)} alt="" />
+        <Btn box={[64, 1200, 464, 124]} kind="mint" onClick={() => setPrinted('done')}>{L('印刷しない', '출력 안함')}</Btn>
+        <Btn box={[552, 1200, 464, 124]} onClick={() => setPrinted('printing')}>{L('印刷する', '출력하기')}</Btn>
+        {helpAt(1348)}
+      </>
+    ),
+    printing: () => (
+      <>
+        <Title>{L('印刷中です…', '출력 중이에요…')}</Title>
+        <p className="kt k-sub nowrap" style={at(64, 230, 952, 144)} data-speak>{L('しばらくお待ちください\n下の取り出し口から証明書をお取りください', '잠시만 기다려주세요\n아래 출구에서 서류를 가져가주세요')}</p>
+        <img className="kimg" src={`${F}print/printing.png`} style={at(207, 434, 666, 666)} alt="" />
+        <div className="kbtn green kdots" style={at(64, 1200, 952, 124)}><img src={`${F}print/dots.svg`} alt="" /></div>
+        {helpAt(1348)}
       </>
     ),
     done: () => (
       <>
-        <Img src="done-check.png" box={[420, 100, 240, 240]} />
+        <img className="kimg" src={`${F}print/check.svg`} style={at(420, 100, 240, 240)} alt="" />
         <h1 className="kt k-title" style={at(64, 440, 952, 90)} data-speak>{L('すべての確認が完了しました', '모든 확인이 끝났어요')}</h1>
         <p className="kt k-sub" style={at(64, 570, 952, 72)} data-speak>{L('園内へお入りください', '안으로 입장해주세요')}</p>
-        <div className="kstats" style={at(64, 742, 952, 265)}><div>{L('お迎え待ちの人数', '하원 대기 인원')}<b>3{L('人', '명')}</b></div><div>{L('予想待ち時間', '예상 대기 시간')}<b>{L('約5分', '약 5분')}</b></div></div>
-        {state.handover.state !== 'arrived' && <p className="kt k-note" style={at(64, 1060, 952, 60)}>{state.handover.state === 'prep' ? L('先生がお子さんを連れて行きます', '선생님이 아이를 데리고 가요') : L('引き渡しが完了しました', '인계가 완료됐어요')}</p>}
+        <div className="kstats" style={at(64, 742, 952, 260)}><div>{L('お迎え待ちの人数', '하원 대기 인원')}<b>3{L('人', '명')}</b></div><i className="ksep" /><div>{L('予想待ち時間', '예상 대기 시간')}<b>{L('約5分', '약 5분')}</b></div></div>
+        <p className="kt k-note" style={at(64, 1102, 952, 60)} data-speak>{L('10秒後に最初の画面に戻ります', '10초 후 처음 화면으로 돌아가요')}</p>
+        <Btn box={[64, 1195, 952, 124]} onClick={() => act('kiosk_finish')}>{L('最初に戻る', '처음으로')}</Btn>
       </>
     ),
     // Figma 4187:7192(S134) · 4187:7201(S136) 얼굴 촬영 중 — 2초씩 자동 진행
@@ -236,13 +337,13 @@ export default function KioskApp({ state, act }) {
         <p className="kcam-text" data-speak>{L('お顔を少し\nだけ右に向けてください', '얼굴을 살짝\n오른쪽으로 돌려주세요')}</p>
       </div>
     ),
-    // Figma 4187:7013(S150) 미등록에서 다시 시도 → QR로 본인 확인
+    // Figma 4187:7013(S150) QR 본인 확인 안내 (얼굴·인증 코드 다음, 미등록에서 다시 시도)
     qrguide: () => (
       <>
         <Title>{L('お迎えの手続きを進めます', '하원을 진행할게요')}</Title>
         <Sub>{L('お送りしたQRコードで\nお迎えの方ご本人か確認します', '보내드린 QR 코드를 통해\n아이를 데리러 오신 분이 맞는지 확인해요')}</Sub>
         <Img src="qr-intro.png" box={[64, 434, 952, 666]} />
-        <Btn box={[64, 1200, 952, 124]} onClick={() => act('kiosk_qr')}>{L('QRコードを読み取る', 'QR 코드 인식하기')}</Btn>
+        <Btn box={[64, 1200, 952, 124]} onClick={() => setQrOpen(true)}>{L('QRコードを読み取る', 'QR 코드 인식하기')}</Btn>
         {helpAt(1348)}
       </>
     ),
