@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { api } from '@/components/api';
 import { LangSwitch, useLang } from '@/components/Lang';
 import { Player, Heatmap } from '@/components/Recording';
-import { TASKS, IMPORTANCE, MISSION_RULE } from '@/lib/domain';
+import { TASKS, IMPORTANCE, MISSION_RULE, FAULTS, defaultFaults } from '@/lib/domain';
 import { PROXY_GROUPS, PROXY_ITEMS } from '@/lib/proxy';
 import texts from '@/lib/texts.json';
 
@@ -34,7 +34,7 @@ function StatusLine({ state: st, L }) {
   );
 }
 
-const BOXES = ['send', 'numbers', 'task', 'proxy', 'links', 'timeline'];
+const BOXES = ['send', 'numbers', 'task', 'faults', 'proxy', 'links', 'timeline'];
 // 제목 줄을 누르면 접히고 펴지는 박스
 function Box({ id, title, className = '', open, onToggle, children }) {
   return (
@@ -149,6 +149,15 @@ export default function SessionPage({ params }) {
               <button className="red" disabled={m.finished} onClick={() => { if (confirm(texts[lang]['mission.adminFailConfirm'])) { send({ op: 'next', score: { ...score, outcome: 'failed' } }); setScore(blank); setScoreTask(''); } }}>{texts[lang]['mission.adminFailNext']}</button>
             </div>
           </Box>
+          {FAULTS[s.role].length > 0 && (() => { const base = defaultFaults(s.task); const onCount = FAULTS[s.role].filter((x) => s.state.faults[x.key]).length; return (
+          <Box id="faults" className="faults" title={<>{L('失敗の状況', '실패 상황')} {onCount > 0 && <span className="tag fail">ON {onCount}</span>}</>} open={!closed.has('faults')} onToggle={() => toggleBox('faults')}>
+            <p className="muted">{L('基本は成功（OFF）。ONにすると、参加者がその段階を行ったときに失敗画面が出ます。OFFに戻すと次の試行から成功します。', '기본은 성공(OFF)입니다. ON으로 켜면 참가자가 그 단계를 할 때 실패 화면이 나오고, OFF로 돌리면 다음 시도부터 성공합니다.')}</p>
+            {FAULTS[s.role].map((x) => { const on = !!s.state.faults[x.key]; return (
+              <div className={`fault-row ${on ? 'on' : ''}`} key={x.key}>
+                <button type="button" role="switch" aria-checked={on} className="switch" onClick={() => send({ op: 'fault', key: x.key, on: !on })}><i /><span>{on ? 'ON' : 'OFF'}</span></button>
+                <div><b>{L(x.ja, x.ko)}</b>{base[x.key] && <span className="tag">{L('この課題の基本', '이 과업 기본값')}</span>}<small>{x.dko}</small></div>
+              </div>); })}
+          </Box>); })()}
           <Box id="proxy" className="proxy" title={<>{L('代理作業', '대리 작업')}</>} open={!closed.has('proxy')} onToggle={() => toggleBox('proxy')}>
             <p className="muted">{L('参加者以外の人（代理人・先生・保護者）や正門の機器の動きを代わりに行います。参加者の成功には数えません。', '참가자가 아닌 사람(대리인·교사·보호자)이나 정문 장치의 동작을 대신 처리합니다. 참가자 성공으로 세지 않습니다.')}</p>
             <StatusLine state={s.state} L={L} />

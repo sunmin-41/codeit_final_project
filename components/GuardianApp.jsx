@@ -58,7 +58,7 @@ export default function GuardianApp({ state, act }) {
             <p className="sub">{L('明るい場所で正面を向いて撮ります（テストでは写真は使いません）', '밝은 곳에서 정면을 보고 찍어요 (테스트에서는 실제 사진을 쓰지 않아요)')}</p>
             <img className="photo" src="/assets/agent-aunt.jpg" alt="" />
             {view.photoError && <p className="error">{L('顔がよく見えません', '얼굴이 잘 보이지 않아요')}</p>}
-            <button className="cta" onClick={() => set({ step: 'confirm', photoError: false })}>{L('この写真で登録する', '이 사진으로 등록')}</button>
+            <button className="cta" onClick={() => set(state.faults?.photo ? { photoError: true } : { step: 'confirm', photoError: false })}>{L('この写真で登録する', '이 사진으로 등록')}</button>
             <button className="cta ghost" onClick={() => set({ photoError: true })}>{L('別の写真を選ぶ', '다른 사진 선택')}</button>
           </>
         );

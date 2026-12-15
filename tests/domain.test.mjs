@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createState, apply, validateAgent, TASKS, ACTION_ROLE, missionComplete, nextTask } from '../lib/domain.js';
+import { createState, apply, validateAgent, TASKS, ACTION_ROLE, missionComplete, nextTask, defaultFaults, setFault } from '../lib/domain.js';
 import { openStore, RETENTION_MS } from '../lib/store.js';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -12,6 +12,7 @@ const secrets = { pin: '1111', code: '222222', qr: '3'.repeat(16) };
 const run = (s, ...steps) => steps.reduce((st, [type, p]) => apply(st, secrets, type, p), s);
 const blocked = (s, type, code, p) => assert.throws(() => apply(s, secrets, type, p), { code });
 const arrive = [['kiosk_start'], ['kiosk_card'], ['kiosk_pin', { pin: '1111' }], ['kiosk_face']];
+const arrive3 = [['kiosk_start'], ['kiosk_card'], ['kiosk_card'], ['kiosk_pin', { pin: '1111' }], ['kiosk_face']]; // A3: 첫 태그는 읽기 실패
 
 test('A1: 인증 후 준비 → 인계 완료', () => {
   const s = run(createState('A1'), ...arrive, ['kiosk_qr'], ['start_prep'], ['handover']);
@@ -24,7 +25,7 @@ test('A2: 첫 방문은 인증 코드가 필요', () => {
   assert.equal(run(s, ['kiosk_code', { code: '222222' }], ['kiosk_qr']).auth.status, 'verified');
 });
 test('A3·A4: 인증 실패·미등록은 모든 인계 동작을 차단', () => {
-  for (const s of [run(createState('A3'), ...arrive), run(createState('A4'), ['kiosk_start'], ['kiosk_card'], ['kiosk_pin', { pin: '1111' }])]) {
+  for (const s of [run(createState('A3'), ...arrive3), run(createState('A4'), ['kiosk_start'], ['kiosk_card'], ['kiosk_pin', { pin: '1111' }])]) {
     for (const t of ['start_prep', 'open_gate', 'handover']) blocked(s, t, 'not_verified');
   }
 });
@@ -99,10 +100,10 @@ test('미션 완료 조건: 상태·화면으로 판정', () => {
   assert.equal(missionComplete(createState('P4'), { screen: 'g-history', since: 1000, now: 4000 }), true);
   assert.equal(missionComplete(run(createState('A1'), ...arrive, ['kiosk_qr'])), true);
   // A3·A4: 실패·미등록 화면에서 직원 호출 또는 처음으로. 그 전의 호출은 세지 않음
-  assert.equal(missionComplete(run(createState('A3'), ...arrive)), false);
-  assert.equal(missionComplete(run(createState('A3'), ['staff_call'], ...arrive)), false);
-  assert.equal(missionComplete(run(createState('A3'), ...arrive, ['staff_call'])), true);
-  assert.equal(missionComplete(run(createState('A3'), ...arrive, ['kiosk_reset'])), true);
+  assert.equal(missionComplete(run(createState('A3'), ...arrive3)), false);
+  assert.equal(missionComplete(run(createState('A3'), ['staff_call'], ...arrive3)), false);
+  assert.equal(missionComplete(run(createState('A3'), ...arrive3, ['staff_call'])), true);
+  assert.equal(missionComplete(run(createState('A3'), ...arrive3, ['kiosk_reset'])), true);
   const a4 = run(createState('A4'), ['kiosk_start'], ['kiosk_card'], ['kiosk_pin', { pin: '1111' }]);
   assert.equal(missionComplete(a4), false);
   assert.equal(missionComplete(run(a4, ['staff_call'])), true);
@@ -223,4 +224,51 @@ test('화면 기록: 마우스 묶음은 점만 정리해 저장', async () => {
   assert.deepEqual(rec[0].pts, [[0, 10, 21], [40, 12, 22]]);
   assert.equal(rec[1].out, true);
   assert.ok(analyze(rec)); // 지표 계산이 깨지지 않음
+});
+
+test('실패 스위치: 기본은 성공, 켜면 실패, 끄면 다시 성공', async () => {
+  const sec = { pin: '1234', code: '123456', qr: 'q' };
+  assert.deepEqual(Object.values(defaultFaults('A1')).filter(Boolean), []); // 기본 OFF
+  assert.equal(defaultFaults('A3').face, true); assert.equal(defaultFaults('A4').unregistered, true);
+  let s = apply(createState('A1'), sec, 'kiosk_start');
+  s = apply(s, sec, 'kiosk_card'); s = apply(s, sec, 'kiosk_pin', { pin: '1234' });
+  // 얼굴 인식 실패 ON
+  const failed = apply(setFault(s, 'face', true), sec, 'kiosk_face');
+  assert.equal(failed.auth.status, 'failed'); assert.equal(failed.auth.failure, 'face');
+  // 다시 OFF → 성공
+  const ok = apply(setFault(setFault(s, 'face', true), 'face', false), sec, 'kiosk_face');
+  assert.equal(ok.auth.step, 'qr');
+  // A3 도 OFF 로 돌리면 성공
+  let a3 = apply(createState('A3'), sec, 'kiosk_start');
+  a3 = apply(a3, sec, 'kiosk_card'); assert.equal(a3.auth.failure, 'card'); // 첫 태그 1번 실패
+  a3 = apply(a3, sec, 'kiosk_card'); assert.equal(a3.auth.step, 'pin');
+  a3 = apply(a3, sec, 'kiosk_pin', { pin: '1234' });
+  assert.equal(apply(setFault(a3, 'face', false), sec, 'kiosk_face').auth.step, 'qr');
+  // 카드 계속 실패, QR 실패, 비밀번호 틀림 처리
+  let c = apply(setFault(createState('A1'), 'card', true), sec, 'kiosk_start');
+  c = apply(apply(c, sec, 'kiosk_card'), sec, 'kiosk_card'); assert.equal(c.auth.step, 'card');
+  assert.equal(apply(setFault(s, 'pin', true), sec, 'kiosk_face', {}).auth.step, 'qr'); // pin 스위치는 비밀번호 단계에만
+  assert.equal(apply(setFault(apply(createState('A1'), sec, 'kiosk_start'), 'card', false), sec, 'kiosk_card').auth.step, 'pin');
+  // 역할에 없는 스위치는 거부
+  assert.throws(() => setFault(createState('A1'), 'photo', true), /unknown_fault/);
+});
+
+test('실패 스위치: 진행자 API 저장·기록, 켜면 머물고 끄면 통과', async () => {
+  const st = await temp();
+  const { id } = await st.create('A1');
+  await st.fault(await st.get(id), 'qr', true);
+  let s = await st.get(id);
+  assert.equal(s.state.faults.qr, true);
+  assert.ok((await st.events(id)).some((e) => e.type === 'fault' && e.detail.key === 'qr' && e.detail.on === true));
+  await st.action(s, 'participant', 'kiosk_start', {});
+  for (const p of ['kiosk_card', 'kiosk_pin', 'kiosk_face', 'kiosk_qr']) await st.proxy(await st.get(id), p);
+  s = await st.get(id);
+  assert.equal(s.state.auth.step, 'qr'); assert.equal(s.state.auth.failure, 'qr'); assert.equal(s.task, 'A1'); // QR 실패로 머묾
+  await st.fault(s, 'qr', false);
+  await st.action(await st.get(id), 'participant', 'kiosk_qr', {});
+  assert.equal((await st.get(id)).task, 'A2'); // OFF 로 돌리자 성공 → 조건 충족으로 다음 미션
+  // 보호자 사진 실패
+  const g = await st.create('P1');
+  await st.fault(await st.get(g.id), 'photo', true);
+  await assert.rejects(st.action(await st.get(g.id), 'participant', 'register_agent', { name: '矢野', kana: 'やの', relation: '叔母', phone: '090-1111-2222', birthDate: '1990-01-01', occupation: '会社員', photo: 'ok' }), /photo_failed/);
 });

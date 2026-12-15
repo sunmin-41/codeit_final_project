@@ -17,22 +17,20 @@ export default function KioskApp({ state, act }) {
   const [access, setAccess] = useState({ larger: false, lower: false, voice: false });
   const [printed, setPrinted] = useState(false);
   const [reading, setReading] = useState(false);
-  const [missed, setMissed] = useState(false); // A3: 첫 번째 태그는 읽기 실패
   const inner = useRef(null);
   const [shift, setShift] = useState(0);
   const a = state.auth; const call = state.staffCall;
   const step = call && call.status !== 'closed' ? 'staff' : a.status === 'none' ? 'main' : a.status === 'unregistered' ? 'unregistered' : a.status === 'failed' ? 'failed'
-    : a.status === 'verified' ? (printed ? 'done' : 'print') : a.step === 'card' ? (reading ? 'reading' : missed ? 'unread' : 'card') : a.step;
+    : a.status === 'verified' ? (printed ? 'done' : 'print') : a.step === 'card' ? (reading ? 'reading' : a.failure === 'card' ? 'unread' : 'card') : a.step;
   // 카드를 대면 '인식 중'을 3초 보여준 뒤 비밀번호로 넘어간다
   useEffect(() => {
     if (!reading) return undefined;
     const t = setTimeout(async () => {
-      if (state.task === 'A3' && !missed) setMissed(true); else await act('kiosk_card');
+      await act('kiosk_card'); // 실패 스위치가 켜져 있으면 서버가 '읽지 못함'으로 돌려준다
       setReading(false);
     }, 3000);
     return () => clearTimeout(t);
   }, [reading]);
-  useEffect(() => { if (a.status === 'none') setMissed(false); }, [a.status]);
   useEffect(() => { setInput(''); if (a.status === 'none') setPrinted(false); }, [a.step, a.status, a.attempts]);
   useEffect(() => {
     if (!access.voice || typeof speechSynthesis === 'undefined') return;
@@ -159,8 +157,8 @@ export default function KioskApp({ state, act }) {
     ),
     qr: () => (
       <>
-        <Title>{L('QRコードを読み取ります', 'QR코드를 스캔해주세요')}</Title>
-        <Sub>{L('LINEに届いたQRコードを\n画面下の読み取り口にかざしてください', 'LINE으로 전송드린 QR 코드를\n기기 아래 스캐너에 인식시켜주세요')}</Sub>
+        <Title>{a.failure === 'qr' ? L('QRコードを読み取れませんでした', 'QR코드를 읽지 못했어요') : L('QRコードを読み取ります', 'QR코드를 스캔해주세요')}</Title>
+        <Sub red={a.failure === 'qr'}>{a.failure === 'qr' ? L('もう一度かざしてください', '다시 한번 인식시켜주세요') : L('LINEに届いたQRコードを\n画面下の読み取り口にかざしてください', 'LINE으로 전송드린 QR 코드를\n기기 아래 스캐너에 인식시켜주세요')}</Sub>
         <button className="ktap" style={at(64, 434, 952, 666)} aria-label="qr" onClick={() => act('kiosk_qr')}><img src={`${A}qr-scan.png`} alt="" /></button>
         {help}
       </>
