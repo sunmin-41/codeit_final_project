@@ -323,3 +323,10 @@ test('키오스크 원본 흐름: 최초 인증 코드(S142→S144→S146/S148),
   assert.equal(run(q, ['kiosk_qr', { qr: '1'.repeat(16) }]).auth.failure, 'qrcode');
   assert.equal(run(q, ['kiosk_qr', { qr: secrets.qr }]).auth.status, 'verified');
 });
+
+test('대리인 삭제: 목록에서 빠지고, 담당이던 사람이면 본인으로 바뀜', () => {
+  const s = run(createState('P2'), ['remove_agent', { id: 'agent-grandma' }]);
+  assert.equal(s.agents.some((a) => a.id === 'agent-grandma'), false);
+  assert.equal(s.assignment.agentId, 'self');
+  blocked(s, 'remove_agent', 'unknown_agent', { id: 'agent-grandma' });
+});

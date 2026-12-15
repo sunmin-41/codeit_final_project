@@ -17,11 +17,27 @@ export const FAMISAPO = { id: 'fig-famisapo', name: '矢野 結衣', kana: 'や�
 // 날짜: 입력은 2004/08/21, 저장은 2004-08-21
 const toIso = (v) => { const m = String(v).trim().match(/^(\d{4})[/-](\d{1,2})[/-](\d{1,2})$/); return m ? `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}` : String(v).trim(); };
 const toSlash = (v) => (v ? String(v).replace(/-/g, '/') : '');
+// 전화번호·생년월일: 일본어(전각 숫자)·한국어 자판 어느 쪽으로 쳐도 숫자만 뽑아 형식을 맞춘다
+const NUM = { phone: true, birthDate: true };
+const digits = (v) => String(v ?? '').replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/\D/g, '');
+export const numFmt = (k, v) => {
+  const d = digits(v);
+  if (k === 'birthDate') { const x = d.slice(0, 8); return [x.slice(0, 4), x.slice(4, 6), x.slice(6)].filter(Boolean).join('/'); }
+  const x = d.slice(0, 11);
+  if (x.length === 10) return `${x.slice(0, 2)}-${x.slice(2, 6)}-${x.slice(6)}`; // 03-1234-5678
+  return [x.slice(0, 3), x.slice(3, 7), x.slice(7)].filter(Boolean).join('-'); // 090-1234-5678
+};
+
+// Figma S055·S063의 프로필 사진(대리인 관리 화면 안에서만 바꿔 보여 준다). 목록 순서도 Figma대로 叔母 → 祖母
+const FIG_PHOTO = { 'agent-aunt': `${G}av-ag1.png`, 'agent-grandma': `${G}av-ag2.png` };
+const FIG_ORDER = ['agent-aunt', 'agent-grandma'];
+const rank = (a) => { const i = FIG_ORDER.indexOf(a.id); return i < 0 ? FIG_ORDER.length : i; };
 
 export default function GuardianAgents({ state, act, L, view, setView, onScreen, extra, setExtra }) {
-  const agents = [...state.agents, extra];
+  const agents = [...state.agents].sort((x, y) => rank(x) - rank(y)).concat(extra || []).map((a) => (FIG_PHOTO[a.id] ? { ...a, photo: FIG_PHOTO[a.id] } : a));
   const set = (patch) => setView((v) => ({ ...v, ...patch }));
   const [menu, setMenu] = useState(false);
+  const [del, setDel] = useState(false); // 삭제 확인 모달
   const isVerified = (a) => a.verified !== false;
 
   const LABEL = { name: L('氏名', '이름'), kana: L('ふりがな', '후리가나'), relation: L('続柄', '관계'), phone: L('電話番号', '전화번호'), birthDate: L('生年月日', '생년월일'), occupation: L('職業', '직업') };
@@ -49,7 +65,7 @@ export default function GuardianAgents({ state, act, L, view, setView, onScreen,
     occupation: [L('変更後の職業を入力してください', '바꿀 직업을 입력해 주세요'), L('園に共有する職業を入力してください', '원에 공유할 직업을 입력해 주세요')],
   };
   const fmtBirth = (v) => { const m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? L(`${m[1]}年${+m[2]}月${+m[3]}日`, `${m[1]}년 ${+m[2]}월 ${+m[3]}일`) : v; };
-  const errOf = (data, k) => { if (!String(data[k] ?? '').trim()) return null; const e = validateAgent({ ...data, birthDate: toIso(data.birthDate) })[k]; return e || null; };
+  const errOf = (data, k) => { if (NUM[k]) data = { ...data, [k]: numFmt(k, data[k]) }; if (!String(data[k] ?? '').trim()) return null; const e = validateAgent({ ...data, birthDate: toIso(data.birthDate) })[k]; return e || null; };
 
   const screen = (() => {
     const v = view;
@@ -71,8 +87,14 @@ export default function GuardianAgents({ state, act, L, view, setView, onScreen,
       <span>{LABEL[k]}</span>
       <div className="in">
         {!value && ph && <i className="ph">{ph.split(' ')[0]} <b>{ph.split(' ').slice(1).join(' ')}</b></i>}
-        <input value={value} aria-label={LABEL[k]} autoFocus inputMode={k === 'phone' ? 'tel' : k === 'birthDate' ? 'numeric' : undefined} {...(k === 'phone' ? { 'data-mask': '' } : {})}
-          onChange={(e) => onChange(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); onEnter?.(); } }} />
+        <input key={k} value={value} aria-label={LABEL[k]} autoFocus inputMode={k === 'phone' ? 'tel' : k === 'birthDate' ? 'numeric' : undefined} {...(k === 'phone' ? { 'data-mask': '' } : {})}
+          onChange={(e) => onChange(NUM[k] && !e.nativeEvent.isComposing ? numFmt(k, e.target.value) : e.target.value)}
+          onCompositionEnd={NUM[k] ? (e) => onChange(numFmt(k, e.target.value)) : undefined}
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter') return;
+            if (NUM[k]) { e.preventDefault(); const v = numFmt(k, e.target.value); onChange(v); onEnter?.(v); return; } // 숫자 칸은 변환 중이어도 바로 다음으로
+            if (!e.nativeEvent.isComposing) { e.preventDefault(); onEnter?.(); }
+          }} />
         {value && <button type="button" aria-label="clear" onClick={() => onChange('')}><img src={`${G}clear.svg`} alt="" /></button>}
       </div>
       <em>{error ? ERR[error] : ''}</em>
@@ -125,9 +147,10 @@ export default function GuardianAgents({ state, act, L, view, setView, onScreen,
     }
     if (typeof step === 'number') {
       const k = KEYS[step]; const err = errOf(d, k);
-      const next = () => {
-        if (!String(d[k]).trim() || err) return;
-        const data = k === 'birthDate' ? { ...d, birthDate: toSlash(toIso(d.birthDate)) } : d;
+      const next = (typed) => {
+        const val = typeof typed === 'string' ? typed : NUM[k] ? numFmt(k, d[k]) : d[k];
+        if (!String(val).trim() || errOf({ ...d, [k]: val }, k)) { set({ data: { ...d, [k]: val } }); return; }
+        const data = k === 'birthDate' ? { ...d, birthDate: toSlash(toIso(val)) } : { ...d, [k]: val };
         set({ data, step: view.from || (step < KEYS.length - 1 ? step + 1 : 'review'), from: undefined });
       };
       return (
@@ -220,12 +243,12 @@ export default function GuardianAgents({ state, act, L, view, setView, onScreen,
     const a = agents.find((x) => x.id === view.id);
     if (!a) return null;
     if (view.name === 'edit') {
-      const k = view.field; const v = view.value;
+      const k = view.field; const v = NUM[k] && view.value !== a[k] && view.value !== toSlash(a[k]) ? numFmt(k, view.value) : view.value;
       const data = { ...a, [k]: v };
       const err = errOf(data, k);
       const changed = (k === 'birthDate' ? toIso(v) : v.trim()) !== a[k];
       const ok = changed && String(v).trim() && !err;
-      const save = async () => { if (!ok) return; if (a.id === extra.id) { setExtra((x) => ({ ...x, [k]: k === 'birthDate' ? toIso(v) : v.trim() })); setView({ name: 'detail', id: a.id }); return; } if (await act('update_agent', { id: a.id, [k]: k === 'birthDate' ? toIso(v) : v.trim() })) setView({ name: 'detail', id: a.id }); };
+      const save = async () => { if (!ok) return; if (a.id === extra?.id) { setExtra((x) => ({ ...x, [k]: k === 'birthDate' ? toIso(v) : v.trim() })); setView({ name: 'detail', id: a.id }); return; } if (await act('update_agent', { id: a.id, [k]: k === 'birthDate' ? toIso(v) : v.trim() })) setView({ name: 'detail', id: a.id }); };
       return (
         <div className="ga">
           {back(() => setView({ name: 'detail', id: a.id }))}
@@ -243,7 +266,22 @@ export default function GuardianAgents({ state, act, L, view, setView, onScreen,
         {menu && (
           <div className="gy-menu-dim" onClick={() => setMenu(false)}>
             <div className="gy-menu ga-menu" onClick={(e) => e.stopPropagation()}>
-              <span>{L('編集', '편집')}</span><button>{L('情報を編集', '정보 수정')}</button><button>{L('QRを再発行', 'QR 재발급')}</button><button className="red">{L('代理人を削除', '대리인 삭제')}</button>
+              <span>{L('編集', '편집')}</span><button>{L('情報を編集', '정보 수정')}</button><button>{L('QRを再発行', 'QR 재발급')}</button><button className="red" onClick={() => { setMenu(false); setDel(true); }}>{L('代理人を削除', '대리인 삭제')}</button>
+            </div>
+          </div>
+        )}
+        {del && (
+          <div className="gdim" onClick={() => setDel(false)}>
+            <div className="gmodal ga-del" role="dialog" onClick={(e) => e.stopPropagation()}>
+              <img className="handle" src={`${G}handle2.svg`} alt="" />
+              <div className="gmodal-in">
+                <div className="gmodal-t"><h2>{L('代理人を削除しますか？', '대리인을 삭제할까요?')}</h2><p>{L(`${a.relation.split(' (')[0]}（${a.name}）のQRコードは使えなくなり、お迎えもできなくなります`, `${a.relation.split(' (')[0]}(${a.name})의 QR 코드를 더 쓸 수 없고 데리러 갈 수도 없어요`)}</p></div>
+                <button className="gmodal-cta red" onClick={async () => {
+                  if (a.id === extra?.id) setExtra(null); else if (!(await act('remove_agent', { id: a.id }))) return;
+                  setDel(false); setView({ name: 'list' });
+                }}>{L('削除する', '삭제하기')}</button>
+              </div>
+              <button className="gmodal-close" onClick={() => setDel(false)}>{L('キャンセル', '취소')}</button>
             </div>
           </div>
         )}
