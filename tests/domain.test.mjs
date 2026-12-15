@@ -43,6 +43,8 @@ test('대리인 검증: 18세 미만·가나·전화', () => {
   assert.equal(validateAgent({ ...ok, birthDate: '2015-01-01' }).birthDate, 'underage');
   assert.equal(validateAgent({ ...ok, kana: 'abc' }).kana, 'kana');
   assert.equal(validateAgent({ ...ok, phone: '12' }).phone, 'phone');
+  assert.equal(validateAgent({ ...ok, name: '中村 りこ' }).name, 'kanji'); // Figma: 漢字で入力してください
+  assert.equal(validateAgent({ ...ok, occupation: 'あ'.repeat(21) }).occupation, 'too_long'); // 20文字以内
 });
 test('모든 과업이 만들어지고 참가자는 자기 역할 동작만', async () => {
   Object.values(TASKS).flat().forEach((t) => createState(t));
