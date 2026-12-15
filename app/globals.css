@@ -45,7 +45,7 @@ h1,h2,h3,p{margin:0 0 8px}
 .sheet{position:absolute;left:0;bottom:0;width:402px;max-height:780px;overflow:auto;background:#fff;border-radius:24px 24px 0 0;padding:24px 20px}
 .stats{display:flex;background:var(--bg)}.stats div{flex:1;text-align:center}.stats b{display:block;font-size:20px}.hist{display:flex;gap:16px;padding:12px 0;border-top:1px solid var(--line);font-size:14px}.hist small{display:block}
 /* kiosk 1080×1920: Figma 좌표 */
-.k{position:relative;width:1080px;height:1920px;background:#fff;overflow:hidden}.k-inner{position:absolute;inset:0;transition:transform .2s}.k-inner.lowered{transform:translateY(360px)}
+.k{position:relative;width:1080px;height:1920px;background:#fff;overflow:hidden}.k-inner{position:absolute;inset:0;transition:transform .2s}
 .kt,.kimg,.kbtn,.ktap,.kcard,.kflag,.kname,.kbox,.kpad,.kstats{position:absolute;margin:0}
 .kt{text-align:center;white-space:pre-line}.kt.left{text-align:left}.k-title{font-size:60px;font-weight:700;line-height:90px}.k-sub{font-size:48px;font-weight:500;line-height:72px;color:var(--sub)}.k-sub.red{color:var(--red)}.k-note{font-size:40px;line-height:60px;color:var(--sub)}
 .k.larger .k-title{font-size:68px}.k.larger .k-sub{font-size:56px}.k.larger .kbtn{font-size:50px}

@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLang } from './Lang';
 
 const A = '/assets/';
@@ -7,6 +7,9 @@ const M = '/assets/fig/main/';
 const C = '/assets/fig/card/';
 const R = '/assets/fig/reading/';
 const at = (x, y, w, h) => ({ left: x, top: y, width: w, height: h });
+const KIOSK_H = 1920;
+const LOWER_MAX = 360; // 화면 낮추기 최대 이동 폭
+const LOWER_GAP = 24; // 아래 끝에 남길 여백
 
 export default function KioskApp({ state, act }) {
   const { L, lang, setLang } = useLang();
@@ -15,6 +18,8 @@ export default function KioskApp({ state, act }) {
   const [printed, setPrinted] = useState(false);
   const [reading, setReading] = useState(false);
   const [missed, setMissed] = useState(false); // A3: 첫 번째 태그는 읽기 실패
+  const inner = useRef(null);
+  const [shift, setShift] = useState(0);
   const a = state.auth; const call = state.staffCall;
   const step = call && call.status !== 'closed' ? 'staff' : a.status === 'none' ? 'main' : a.status === 'unregistered' ? 'unregistered' : a.status === 'failed' ? 'failed'
     : a.status === 'verified' ? (printed ? 'done' : 'print') : a.step === 'card' ? (reading ? 'reading' : missed ? 'unread' : 'card') : a.step;
@@ -204,9 +209,24 @@ export default function KioskApp({ state, act }) {
       </>
     ),
   };
+  // 화면 낮추기: 지금 화면의 내용이 아래 끝에 닿지 않는 만큼만(최대 360px) 내린다. 버튼이 화면 밖으로 나가지 않게.
+  // 화면·글씨 크기·언어가 바뀔 때마다 그 화면의 가장 아래 요소를 재서 다시 정한다.
+  useLayoutEffect(() => {
+    const el = inner.current;
+    if (!access.lower || !el) { if (shift) setShift(0); return; }
+    const box = el.getBoundingClientRect();
+    const k = box.height / KIOSK_H || 1; // Stage 축소 비율
+    let bottom = 0;
+    for (const c of el.querySelectorAll('*')) {
+      const r = c.getBoundingClientRect();
+      if (r.width && r.height) bottom = Math.max(bottom, (r.bottom - box.top) / k);
+    }
+    const next = Math.max(0, Math.min(LOWER_MAX, Math.floor(KIOSK_H - LOWER_GAP - bottom)));
+    if (next !== shift) setShift(next);
+  });
   return (
     <div className={`k ${access.larger ? 'larger' : ''}`} data-screen={`k-${step}`}>
-      <div className={`k-inner ${access.lower ? 'lowered' : ''}`}>{screens[step]()}</div>
+      <div ref={inner} className={`k-inner ${access.lower ? 'lowered' : ''}`} style={shift ? { transform: `translateY(${shift}px)` } : undefined}>{screens[step]()}</div>
     </div>
   );
 }
