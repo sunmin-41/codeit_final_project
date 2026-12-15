@@ -1,25 +1,25 @@
 import { publicState } from '@/lib/domain';
-import { db, isOnline, body, json, fail, guard, notify } from '@/lib/server';
+import { db, isOnline, body, json, fail, guard } from '@/lib/server';
 
 export const GET = guard(async (_req, { params }) => {
-  const s = db().get((await params).id);
+  const store = await db();
+  const s = await store.get((await params).id);
   if (!s) return fail(404, 'not_found');
-  return json({ session: { ...s, state: publicState(s.state) }, events: db().events(s.id), online: isOnline(s.id) });
+  return json({ session: { ...s, state: publicState(s.state) }, events: await store.events(s.id), online: isOnline(s) });
 });
 
 export const POST = guard(async (req, { params }) => {
-  const s = db().get((await params).id);
+  const store = await db();
+  const s = await store.get((await params).id);
   if (!s) return fail(404, 'not_found');
   const b = await body(req, 5000);
   let out = {};
-  try {
-    if (b.op === 'proxy') db().action(s, 'admin', b.type, b.payload || {});
-    else if (b.op === 'task') db().setTask(s, b.task);
-    else if (b.op === 'finish') db().finishTask(s, b.score || {});
-    else if (b.op === 'hint') db().hint(s, b.text);
-    else if (b.op === 'disable') { db().setStatus(s.id, 'disabled'); db().log(s, 'admin', 'session_disabled'); }
-    else if (b.op === 'reissue') { out = { path: `/join?token=${db().reissue(s.id)}` }; db().log(s, 'admin', 'link_reissued'); }
-    else return fail(400, 'bad_request');
-  } finally { notify(s.id); }
+  if (b.op === 'proxy') await store.action(s, 'admin', b.type, b.payload || {});
+  else if (b.op === 'task') await store.setTask(s, b.task);
+  else if (b.op === 'finish') await store.finishTask(s, b.score || {});
+  else if (b.op === 'hint') await store.hint(s, b.text);
+  else if (b.op === 'disable') { await store.setStatus(s.id, 'disabled'); await store.log(s, 'admin', 'session_disabled'); }
+  else if (b.op === 'reissue') { out = { path: `/join?token=${await store.reissue(s.id)}` }; await store.log(s, 'admin', 'link_reissued'); }
+  else return fail(400, 'bad_request');
   return json({ ok: true, ...out });
 });

@@ -29,16 +29,14 @@ export default function SessionPage({ params }) {
       again.current = false;
       try {
         await Promise.all([api(`/api/admin/sessions/${id}`).then(setData), pull()]);
-      } catch { /* 다음 주기에 다시 시도 */ }
+      } catch (e) { if (e.code === 'db_unset') setMessage('Turso 데이터베이스가 연결되지 않았습니다'); }
     } while (again.current);
     busy.current = false;
   }, [id, pull]);
   useEffect(() => {
     load();
-    const es = new EventSource(`/api/events?session=${id}`);
-    es.onmessage = load;
-    const poll = setInterval(load, 3000);
-    return () => { es.close(); clearInterval(poll); };
+    const poll = setInterval(load, 800); // 실시간 보기: 1초 안팎으로 갱신
+    return () => clearInterval(poll);
   }, [id, load]);
   if (!data) return <main className="admin">…</main>;
   const s = data.session;

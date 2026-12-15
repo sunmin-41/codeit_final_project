@@ -24,10 +24,8 @@ export default function ParticipantPage() {
   }, []);
   useEffect(() => {
     load();
-    const es = new EventSource('/api/events');
-    es.onmessage = load;
-    const poll = setInterval(load, 3000);
-    return () => { es.close(); clearInterval(poll); };
+    const poll = setInterval(load, 1500); // 관리자·다른 역할의 동작 반영
+    return () => clearInterval(poll);
   }, [load]);
   const recording = !!me?.recording;
   useRecorder(stage, recording);

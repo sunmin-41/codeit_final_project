@@ -11,19 +11,29 @@ export default function Admin() {
   const [sessions, setSessions] = useState(null);
   const [task, setTask] = useState('P1'); const [label, setLabel] = useState(''); const [link, setLink] = useState('');
   const [heat, setHeat] = useState(null);
+  const [noDb, setNoDb] = useState(false);
   const load = useCallback(async () => {
-    try { setSessions((await api('/api/admin/sessions')).sessions); } catch { /* 다음 주기에 다시 시도 */ }
+    try { setSessions((await api('/api/admin/sessions')).sessions); setNoDb(false); } catch (e) { setNoDb(e.code === 'db_unset'); }
   }, []);
   useEffect(() => { load(); const id = setInterval(load, 5000); return () => clearInterval(id); }, [load]);
   const create = async () => { const r = await api('/api/admin/sessions', { method: 'POST', data: { task, label } }); setLink(location.origin + r.path); load(); };
   const allHeat = async (role) => {
     const picked = sessions.filter((s) => s.role === role && s.consentRecord);
-    const all = await Promise.all(picked.map((s) => api(`/api/admin/sessions/${s.id}/recording`).then((r) => r.events.map((e) => ({ ...e, run: `${s.id}:${e.run}` })))));
+    const all = await Promise.all(picked.map(async (s) => {
+      const events = []; let cursor = 0; let more = true;
+      while (more) {
+        const r = await api(`/api/admin/sessions/${s.id}/recording?after=${cursor}`);
+        cursor = r.cursor; more = r.more;
+        events.push(...r.events.map((e) => ({ ...e, run: `${s.id}:${e.run}` })));
+      }
+      return events;
+    }));
     setHeat({ role, events: all.flat().sort((a, b) => a.t - b.t), count: picked.length });
   };
   return (
     <main className="admin">
       <LangSwitch className="right" /><h1>{L('UTセッション', 'UT 세션')}</h1>
+      {noDb && <p className="error">{L('データベース(Turso)が接続されていません。', '데이터베이스(Turso)가 연결되지 않았습니다.')}</p>}
       <section className="card controls">
         <select value={task} onChange={(e) => setTask(e.target.value)} aria-label="task">{Object.entries(TASKS).map(([r, ts]) => <optgroup key={r} label={r}>{ts.map((t) => <option key={t}>{t}</option>)}</optgroup>)}</select>
         <input value={label} onChange={(e) => setLabel(e.target.value)} placeholder={L('参加者番号', '참가자 번호')} />
