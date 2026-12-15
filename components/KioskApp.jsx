@@ -17,11 +17,13 @@ export default function KioskApp({ state, act }) {
   const [access, setAccess] = useState({ larger: false, lower: false, voice: false });
   const [printed, setPrinted] = useState(false);
   const [reading, setReading] = useState(false);
+  const [faceStep, setFaceStep] = useState(null); // 촬영 시작 후: align(2초) → turn(2초) → 판정
+  const F = '/assets/fig/';
   const inner = useRef(null);
   const [shift, setShift] = useState(0);
   const a = state.auth; const call = state.staffCall;
   const step = call && call.status !== 'closed' ? 'staff' : a.status === 'none' ? 'main' : a.status === 'unregistered' ? 'unregistered' : a.status === 'failed' ? 'failed'
-    : a.status === 'verified' ? (printed ? 'done' : 'print') : a.step === 'card' ? (reading ? 'reading' : a.failure === 'card' ? 'unread' : 'card') : a.step;
+    : a.status === 'verified' ? (printed ? 'done' : 'print') : a.step === 'face' && faceStep ? `face-${faceStep}` : a.step === 'qr' && a.fromUnregistered ? 'qrguide' : a.step === 'card' ? (reading ? 'reading' : a.failure === 'card' ? 'unread' : 'card') : a.step;
   // 카드를 대면 '인식 중'을 3초 보여준 뒤 비밀번호로 넘어간다
   useEffect(() => {
     if (!reading) return undefined;
@@ -31,6 +33,15 @@ export default function KioskApp({ state, act }) {
     }, 3000);
     return () => clearTimeout(t);
   }, [reading]);
+  useEffect(() => {
+    if (!faceStep) return undefined;
+    const t = setTimeout(async () => {
+      if (faceStep === 'align') setFaceStep('turn');
+      else { setFaceStep(null); await act('kiosk_face'); }
+    }, 2000);
+    return () => clearTimeout(t);
+  }, [faceStep]);
+  useEffect(() => { if (a.step !== 'face') setFaceStep(null); }, [a.step]);
   useEffect(() => { setInput(''); if (a.status === 'none') setPrinted(false); }, [a.step, a.status, a.attempts]);
   useEffect(() => {
     if (!access.voice || typeof speechSynthesis === 'undefined') return;
@@ -46,6 +57,8 @@ export default function KioskApp({ state, act }) {
   const Img = ({ src, box }) => <img className="kimg" src={A + src} style={at(...box)} alt="" />;
   const acc = [['larger', L('文字を大きく', '글씨 크게')], ['lower', L('画面を下げる', '화면 낮추기')], ['voice', L('音声案内', '음성 안내')]];
   const accRow = <div className="kacc">{acc.map(([k, t]) => <button key={k} className={access[k] ? 'on' : ''} aria-pressed={access[k]} onClick={() => setAccess((v) => ({ ...v, [k]: !v[k] }))}><img src={`${A}acc-${k}.svg`} alt="" /><span>{t}</span></button>)}</div>;
+  const helpAt = (top) => <div className="khelp" style={{ top }}><p>{L('お困りですか？', '문제가 있으신가요?')}</p><button onClick={() => act('staff_call')}>{L('職員を呼ぶ', '직원 호출')}</button>{accRow}</div>;
+  const back = (onClick) => <button className="kback" aria-label="back" onClick={onClick}><img src={`${C}back.svg`} alt="" /></button>;
   const help = <div className="khelp"><p>{L('お困りですか？', '문제가 있으신가요?')}</p><button onClick={() => act('staff_call')}>{L('職員を呼ぶ', '직원 호출')}</button>{accRow}</div>;
 
   const Pad = ({ length, x, y, box, submit }) => (
@@ -129,21 +142,43 @@ export default function KioskApp({ state, act }) {
         </div>
       </div>
     ),
-    pin: () => (
-      <>
-        <Title>{a.failure === 'pin' ? L('暗証番号が正しくありません', '비밀번호가 올바르지 않아요') : L('暗証番号を入力してください', '비밀번호를 입력해주세요')}</Title>
-        <Sub red={a.failure === 'pin'}>{a.failure === 'pin' ? L(`もう一度入力してください（残り${5 - a.attempts}回）`, `다시 입력해주세요 (남은 횟수 ${5 - a.attempts}회)`) : L('カードを受け取るときに決めた4桁の番号です', '발급 시 설정한 비밀번호를 입력해 주세요')}</Sub>
-        {Pad({ length: 4, x: 186, y: 420, box: 192, submit: (pin) => act('kiosk_pin', { pin }) })}
-        {help}
-      </>
-    ),
+    // Figma 4187:7960(S128) 입력 · 4187:8009(S130) 틀림 — 카드 확인 중 화면 위 팝업
+    pin: () => {
+      const wrong = a.failure === 'pin';
+      return (
+        <>
+          {screens.reading()}
+          <div className="kdim" />
+          <div className="kpin" role="dialog" data-mask-tap>
+            <button className="kpin-close" aria-label="close" onClick={() => act('kiosk_pin_close')}><img src={`${F}pin/close.svg`} alt="" /></button>
+            <div className="kpin-head">
+              <h1 data-speak>{wrong ? L('暗証番号が正しくありません', '비밀번호가 올바르지 않아요') : L('暗証番号を入力してください', '비밀번호를 입력해주세요')}</h1>
+              <p data-speak className={wrong ? 'red' : ''}>{wrong ? L(`もう一度入力してください（残り${5 - a.attempts}回）`, `다시 입력해주세요 (남은 횟수 ${5 - a.attempts}회)`) : L('カードを受け取るときに決めた4桁の番号です', '발급 시 설정한 비밀번호를 입력해 주세요')}</p>
+            </div>
+            <div className="kpin-boxes" data-mask>
+              {[0, 1, 2, 3].map((i) => (i < input.length ? <img key={i} src={`${F}pin/box-filled.svg`} alt="" />
+                : i === input.length ? <img key={i} src={`${F}pin/${wrong ? 'box-focus-error' : 'box-focus'}.svg`} alt="" /> : <i key={i} />))}
+            </div>
+            <div className="kpin-pad">
+              {['1', '2', '3', '4', '5', '6', '7', '8', '9', 'clear', '0', 'del'].map((d) => (
+                <button key={d} aria-label={d} onClick={() => setInput((v) => (d === 'clear' ? '' : d === 'del' ? v.slice(0, -1) : (v + d).slice(0, 4)))}>
+                  {d === 'clear' ? <small>{L('クリア', '전체 삭제')}</small> : d === 'del' ? <img src={`${F}pin/del.svg`} alt="" /> : d}
+                </button>
+              ))}
+            </div>
+            <button className="kpin-ok" onClick={() => input.length === 4 && act('kiosk_pin', { pin: input })}>{L('確認', '확인')}</button>
+          </div>
+        </>
+      );
+    },
     face: () => (
       <>
+        {back(() => act('kiosk_reset'))}
         <Title>{L('お顔を確認します', '얼굴을 확인할게요')}</Title>
         <Sub>{L('枠に合わせてお顔を撮影してください', '가이드에 맞춰 얼굴을 촬영해주세요')}</Sub>
         <Img src="face-guide.jpg" box={[64, 362, 952, 672]} />
         <p className="kt k-note" style={at(64, 1058, 952, 60)}>{L('マスクと帽子は外してください', '마스크와 모자는 벗어주세요')}</p>
-        <Btn box={[64, 1142, 952, 124]} onClick={() => act('kiosk_face')}>{L('撮影をはじめる', '촬영 시작하기')}</Btn>
+        <Btn box={[64, 1142, 952, 124]} onClick={() => setFaceStep('align')}>{L('撮影をはじめる', '촬영 시작하기')}</Btn>
         {help}
       </>
     ),
@@ -182,21 +217,55 @@ export default function KioskApp({ state, act }) {
         {state.handover.state !== 'arrived' && <p className="kt k-note" style={at(64, 1060, 952, 60)}>{state.handover.state === 'prep' ? L('先生がお子さんを連れて行きます', '선생님이 아이를 데리고 가요') : L('引き渡しが完了しました', '인계가 완료됐어요')}</p>}
       </>
     ),
+    // Figma 4187:7192(S134) · 4187:7201(S136) 얼굴 촬영 중 — 2초씩 자동 진행
+    'face-align': () => (
+      <div className="kcam">
+        <img className="kcam-photo front" src={`${F}face/photo-front.png`} alt="" />
+        <div className="kcam-out"><img className="kcam-photo front" src={`${F}face/photo-front.png`} alt="" /></div>
+        <div className="kcam-ring"><img className="v front" src={`${F}face/line-v-front.png`} alt="" /><img className="h" src={`${F}face/line-h.svg`} alt="" /></div>
+        <svg className="kcam-dash" viewBox="0 0 844 844" aria-hidden="true"><circle cx="422" cy="422" r="414" /></svg>
+        <p className="kcam-text" data-speak>{L('お顔の位置を\n枠に合わせてください', '얼굴 위치를\n가이드에 맞춰주세요')}</p>
+      </div>
+    ),
+    'face-turn': () => (
+      <div className="kcam">
+        <img className="kcam-photo turn" src={`${F}face/photo-turn.png`} alt="" />
+        <div className="kcam-out"><img className="kcam-photo turn" src={`${F}face/photo-turn.png`} alt="" /></div>
+        <div className="kcam-ring"><img className="v turn" src={`${F}face/line-v-turn.png`} alt="" /><img className="h" src={`${F}face/line-h.svg`} alt="" /></div>
+        <svg className="kcam-dash" viewBox="0 0 844 844" aria-hidden="true"><circle cx="422" cy="422" r="414" /></svg>
+        <p className="kcam-text" data-speak>{L('お顔を少し\nだけ右に向けてください', '얼굴을 살짝\n오른쪽으로 돌려주세요')}</p>
+      </div>
+    ),
+    // Figma 4187:7013(S150) 미등록에서 다시 시도 → QR로 본인 확인
+    qrguide: () => (
+      <>
+        <Title>{L('お迎えの手続きを進めます', '하원을 진행할게요')}</Title>
+        <Sub>{L('お送りしたQRコードで\nお迎えの方ご本人か確認します', '보내드린 QR 코드를 통해\n아이를 데리러 오신 분이 맞는지 확인해요')}</Sub>
+        <Img src="qr-intro.png" box={[64, 434, 952, 666]} />
+        <Btn box={[64, 1200, 952, 124]} onClick={() => act('kiosk_qr')}>{L('QRコードを読み取る', 'QR 코드 인식하기')}</Btn>
+        {helpAt(1348)}
+      </>
+    ),
     failed: () => (
       <>
         <Title>{a.failure === 'face' ? L('お顔を確認できませんでした', '얼굴 인식에 실패했어요') : L('本人確認ができませんでした', '본인 확인에 실패했어요')}</Title>
-        <Sub>{L('お子さんの引き渡しはできません。職員を呼んでください', '아이를 인계할 수 없어요. 직원을 불러주세요')}</Sub>
+        <Sub>{a.failure === 'face' ? L('カードの顔写真と一致しませんでした', '신분증 사진과 일치하지 않아요') : L('お子さんの引き渡しはできません。職員を呼んでください', '아이를 인계할 수 없어요. 직원을 불러주세요')}</Sub>
         <Img src="face-fail.png" box={[340, 506, 400, 400]} />
-        <Btn box={[64, 1200, 952, 124]} onClick={() => act('staff_call')}>{L('職員を呼ぶ', '직원 호출')}</Btn>
+        {a.failure === 'face' ? <>
+          <p className="kt k-note" style={at(64, 1056, 952, 120)} data-speak>{L('正面を向いてください\n帽子・マスク・サングラスを外してください', '정면을 바라봐주세요\n모자·마스크·선글라스를 벗어주세요')}</p>
+          <Btn box={[64, 1200, 952, 124]} onClick={() => act('kiosk_face_retry')}>{L('もう一度試す', '다시 시도하기')}</Btn>
+          {helpAt(1348)}
+        </> : <Btn box={[64, 1200, 952, 124]} onClick={() => act('staff_call')}>{L('職員を呼ぶ', '직원 호출')}</Btn>}
       </>
     ),
     unregistered: () => (
       <>
         <Title>{L('登録が確認できません', '등록이 확인되지 않아요')}</Title>
         <Sub>{L('保護者アプリで本日の登降園の\n代理の方として登録されていません', '보호자 앱에 금일 등·하원\n대리인으로 등록되어 있지 않아요')}</Sub>
-        <Img src="unregistered.png" box={[255, 434, 569, 666]} />
+        <Img src="unregistered.png" box={[256, 434, 569, 666]} />
         <Btn box={[64, 1200, 464, 124]} kind="mint" onClick={() => act('kiosk_reset')}>{L('最初に戻る', '처음으로')}</Btn>
-        <Btn box={[552, 1200, 464, 124]} onClick={() => act('staff_call')}>{L('職員を呼ぶ', '직원 호출')}</Btn>
+        <Btn box={[552, 1200, 464, 124]} onClick={() => act('kiosk_unreg_retry')}>{L('もう一度試す', '다시 시도하기')}</Btn>
+        {helpAt(1348)}
       </>
     ),
     staff: () => (

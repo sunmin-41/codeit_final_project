@@ -1,0 +1,6 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="1080" height="1920" viewBox="0 0 1080 1920" fill="none" xmlns="http://www.w3.org/2000/svg">
+<foreignObject x="-60" y="-60" width="1200" height="2040"><div xmlns="http://www.w3.org/1999/xhtml" style="backdrop-filter:blur(30px);clip-path:url(#bgblur_0_0_6_clip_path);height:100%;width:100%"></div></foreignObject><path id="Subtract" data-figma-bg-blur-radius="60" d="M1080 1920H0V0H1080V1920ZM540 268C306.936 268 118 456.936 118 690C118 923.064 306.936 1112 540 1112C773.064 1112 962 923.064 962 690C962 456.936 773.064 268 540 268Z" fill="black" fill-opacity="0.4"/>
+<defs>
+<clipPath id="bgblur_0_0_6_clip_path" transform="translate(60 60)"><path d="M1080 1920H0V0H1080V1920ZM540 268C306.936 268 118 456.936 118 690C118 923.064 306.936 1112 540 1112C773.064 1112 962 923.064 962 690C962 456.936 773.064 268 540 268Z"/>
+</clipPath></defs>
+</svg>

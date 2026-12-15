@@ -272,3 +272,21 @@ test('실패 스위치: 진행자 API 저장·기록, 켜면 머물고 끄면 �
   await st.fault(await st.get(g.id), 'photo', true);
   await assert.rejects(st.action(await st.get(g.id), 'participant', 'register_agent', { name: '矢野', kana: 'やの', relation: '叔母', phone: '090-1111-2222', birthDate: '1990-01-01', occupation: '会社員', photo: 'ok' }), /photo_failed/);
 });
+
+test('키오스크 원본 흐름: 비밀번호 팝업 닫기, 얼굴 다시 시도, 미등록 다시 시도', () => {
+  // 비밀번호 팝업 × → 신분증 태그
+  let s = run(createState('A1'), ['kiosk_start'], ['kiosk_card']);
+  s = apply(s, secrets, 'kiosk_pin_close'); assert.equal(s.auth.step, 'card');
+  // A3: 얼굴 실패 → 다시 시도 → 촬영은 성공
+  let a3 = run(createState('A3'), ...arrive3);
+  assert.equal(a3.auth.status, 'failed');
+  a3 = apply(a3, secrets, 'kiosk_face_retry');
+  assert.equal(a3.auth.step, 'face'); assert.equal(missionComplete(a3), false); // 다시 찍는 중에는 아직
+  a3 = apply(a3, secrets, 'kiosk_face'); assert.equal(a3.auth.step, 'qr');
+  a3 = apply(a3, secrets, 'kiosk_qr'); assert.equal(a3.auth.status, 'verified'); assert.equal(missionComplete(a3), true);
+  // A4: 미등록 → 다시 시도 → QR 안내 → QR 뒤에도 등록되지 않았으면 다시 막힘
+  let a4 = run(createState('A4'), ['kiosk_start'], ['kiosk_card'], ['kiosk_pin', { pin: '1111' }]);
+  a4 = apply(a4, secrets, 'kiosk_unreg_retry');
+  assert.equal(a4.auth.step, 'qr'); assert.equal(a4.auth.fromUnregistered, true); assert.equal(missionComplete(a4), false);
+  a4 = apply(a4, secrets, 'kiosk_qr'); assert.equal(a4.auth.status, 'unregistered'); assert.equal(missionComplete(a4), true);
+});
