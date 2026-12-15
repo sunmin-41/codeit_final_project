@@ -157,3 +157,33 @@ test('세션 삭제: 기록·이벤트·세션 모두 지움, 다른 세션은 �
   assert.deepEqual((await st.hints()).map((h) => h.text), ['힌트B']);
   assert.equal(await st.remove(a.id), 0);
 });
+
+test('대리 작업: 단계 묶음·장치 시뮬레이션·역할 제한', async () => {
+  const { PROXY_ITEMS, PROXY_GROUPS } = await import('../lib/proxy.js');
+  const st = await temp();
+  // 교사 T2(인증 실패 상태)에서 대리인 본인 확인 완료 → 정문 도착
+  let t = await st.get((await st.create('T2')).id);
+  await st.proxy(t, 'arrive');
+  t = await st.get(t.id);
+  assert.equal(t.state.auth.status, 'verified'); assert.equal(t.state.handover.state, 'arrived');
+  await assert.rejects(st.proxy(t, 'arrive'), { code: 'nothing_to_do' });
+  // 보호자 P3: 준비 → 정문 → 인계를 한 번에
+  let p = await st.get((await st.create('P3')).id);
+  await st.proxy(p, 'handover_all');
+  p = await st.get(p.id);
+  assert.equal(p.state.handover.state, 'done'); assert.ok(p.state.handover.gateOpenedAt);
+  await assert.rejects(st.proxy(p, 'kiosk_card'), { code: 'unknown_proxy' }); // 보호자 세션에는 없는 작업
+  // 키오스크 A2: 장치 시뮬레이션으로 끝까지, 순서가 틀리면 막힘
+  let k = await st.get((await st.create('A2')).id);
+  await st.action(k, 'participant', 'kiosk_start', {}); k = await st.get(k.id);
+  await assert.rejects(st.proxy(k, 'kiosk_qr'), { code: 'wrong_step' });
+  for (const id of ['kiosk_card', 'kiosk_pin', 'kiosk_face', 'kiosk_code', 'kiosk_qr']) { await st.proxy(await st.get(k.id), id); }
+  assert.equal((await st.get(k.id)).state.auth.status, 'verified');
+  // 직원 호출 응답 문구
+  const c = await st.get((await st.create('A3')).id);
+  await st.action(c, 'participant', 'staff_call', {});
+  await st.proxy(await st.get(c.id), 'staff_answer', 'すぐ行きます');
+  assert.equal((await st.get(c.id)).state.staffCall.message, 'すぐ行きます');
+  // 모든 묶음의 작업이 정의돼 있음
+  for (const groups of Object.values(PROXY_GROUPS)) for (const g of groups) for (const id of g.items) assert.ok(PROXY_ITEMS[id], id);
+});

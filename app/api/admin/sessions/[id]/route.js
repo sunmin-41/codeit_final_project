@@ -14,7 +14,7 @@ export const POST = guard(async (req, { params }) => {
   if (!s) return fail(404, 'not_found');
   const b = await body(req, 5000);
   let out = {};
-  if (b.op === 'proxy') await store.action(s, 'admin', b.type, b.payload || {});
+  if (b.op === 'proxy') await store.proxy(s, b.id, b.input); // 대리 작업(lib/proxy.js)
   else if (b.op === 'task') await store.setTask(s, b.task);
   else if (b.op === 'finish') await store.finishTask(s, b.score || {});
   else if (b.op === 'next') await store.advance(s, 'admin', b.score?.outcome === 'failed' ? 'admin_failed' : 'admin', b.score || {});

@@ -5,6 +5,7 @@ import { api } from '@/components/api';
 import { LangSwitch, useLang } from '@/components/Lang';
 import { Player, Heatmap } from '@/components/Recording';
 import { TASKS, IMPORTANCE } from '@/lib/domain';
+import { PROXY_GROUPS, PROXY_ITEMS } from '@/lib/proxy';
 import texts from '@/lib/texts.json';
 
 // 자주 쓰는 문장(일본어 화면). 누르면 입력칸에 채워지고, 보내기는 따로 누른다. 힌트는 일반 메시지와 따로 기록된다.
@@ -13,13 +14,33 @@ const QUICK = {
   hint: ['画面の中に、手がかりになりそうな表示はありますか。'], // 인터뷰지의 중립 힌트
 };
 
+// 대리 작업을 고르기 전에 지금 상태를 한눈에 본다.
+const AUTH = { none: ['未開始', '시작 전'], identifying: ['本人確認中', '본인 확인 중'], verified: ['確認済み', '확인 완료'], failed: ['認証失敗', '인증 실패'], unregistered: ['未登録', '미등록'] };
+const STEP = { card: ['カード', '카드'], pin: ['PIN', 'PIN'], face: ['顔', '얼굴'], code: ['コード', '코드'], qr: ['QR', 'QR'] };
+const HAND = { waiting: ['園内', '원내'], arrived: ['正門に到着', '정문 도착'], prep: ['準備中', '준비 중'], done: ['引き渡し完了', '인계 완료'] };
+const BLOCK = { not_verified: ['本人確認前', '본인 확인 전'], assignee_mismatch: ['担当の不一致', '담당 불일치'], identity_unconfirmed: ['同名児の確認待ち', '동명이인 확인 대기'] };
+const CALL = { waiting: ['応答待ち', '응답 대기'], answered: ['応答済み', '응답함'], closed: ['終了', '종료'] };
+function StatusLine({ state: st, L }) {
+  const pick = (m, k) => (m[k] ? L(m[k][0], m[k][1]) : k);
+  const who = st.assignment.agentId === 'self' ? L('保護者本人', '보호자 본인') : st.agents.find((a) => a.id === st.assignment.agentId)?.relation || '—';
+  return (
+    <dl className="status-line">
+      <div><dt>{L('本人確認', '본인 확인')}</dt><dd>{pick(AUTH, st.auth.status)}{st.auth.status === 'identifying' && STEP[st.auth.step] ? ` · ${pick(STEP, st.auth.step)}` : ''}</dd></div>
+      <div><dt>{L('引き渡し', '인계')}</dt><dd>{pick(HAND, st.handover.state)}{st.handover.gateOpenedAt ? ` · ${L('門 開', '정문 열림')}` : ''}</dd></div>
+      <div><dt>{L('今日の担当', '오늘 담당')}</dt><dd>{who}</dd></div>
+      <div><dt>{L('職員呼び出し', '직원 호출')}</dt><dd>{st.staffCall ? pick(CALL, st.staffCall.status) : L('なし', '없음')}</dd></div>
+      {st.block && st.handover.state !== 'done' && <div><dt>{L('引き渡し不可', '인계 불가')}</dt><dd className="warn">{pick(BLOCK, st.block)}</dd></div>}
+    </dl>
+  );
+}
+
 export default function SessionPage({ params }) {
   const { id } = use(params);
   const { L, lang } = useLang();
   const [data, setData] = useState(null); const [events, setEvents] = useState([]);
   const [tab, setTab] = useState('live'); const [task, setTask] = useState('');
   const [kind, setKind] = useState('chat'); const [filter, setFilter] = useState('all'); const [link, setLink] = useState(''); const [message, setMessage] = useState('');
-  const [chat, setChat] = useState('');
+  const [chat, setChat] = useState(''); const [reply, setReply] = useState('');
   const blank = { outcome: 'independent', safety: '', understanding: '', note: '' };
   const [score, setScore] = useState(blank); const [scoreTask, setScoreTask] = useState('');
   const busy = useRef(false); const again = useRef(false); const cursor = useRef(0);
@@ -60,7 +81,6 @@ export default function SessionPage({ params }) {
   };
   const marks = data.events.filter((e) => e.task === viewTask && (/^task_|_blocked$/.test(e.type) || e.actor === 'admin'))
     .map((e) => ({ id: e.id, t: Date.parse(e.at), label: e.type }));
-  const proxy = s.role === 'kiosk' ? ['start_prep', 'handover', 'staff_answer', 'staff_end'] : s.role === 'guardian' ? ['start_prep', 'handover'] : ['staff_end'];
   return (
     <main className="admin">
       <LangSwitch className="right" />
@@ -106,7 +126,20 @@ export default function SessionPage({ params }) {
               <button className="red" disabled={m.finished} onClick={() => { if (confirm(texts[lang]['mission.adminFailConfirm'])) { send({ op: 'next', score: { ...score, outcome: 'failed' } }); setScore(blank); setScoreTask(''); } }}>{texts[lang]['mission.adminFailNext']}</button>
             </div>
           </section>
-          <section className="card"><h3>{L('代理操作', '다른 역할 대행')}</h3><div className="chips">{proxy.map((t) => <button key={t} onClick={() => send({ op: 'proxy', type: t })}>{t}</button>)}</div>{message && <p className="error">{message}</p>}</section>
+          <section className="card proxy"><h3>{L('代理作業', '대리 작업')}</h3>
+            <p className="muted">{L('参加者以外の人（代理人・先生・保護者）や正門の機器の動きを代わりに行います。参加者の成功には数えません。', '참가자가 아닌 사람(대리인·교사·보호자)이나 정문 장치의 동작을 대신 처리합니다. 참가자 성공으로 세지 않습니다.')}</p>
+            <StatusLine state={s.state} L={L} />
+            {PROXY_GROUPS[s.role].map((g) => (
+              <div className="proxy-group" key={g.ko}><h4>{L(g.ja, g.ko)}</h4>
+                {g.items.map((pid) => { const it = PROXY_ITEMS[pid]; const ok = it.can(s.state); return (
+                  <div className={`proxy-item ${ok ? '' : 'off'}`} key={pid}>
+                    <button disabled={!ok} onClick={() => send({ op: 'proxy', id: pid, input: it.input ? reply : undefined })}>{L(it.ja, it.ko)}</button>
+                    <small>{L(it.dja, it.dko)}</small>
+                    {it.input === 'message' && <input value={reply} onChange={(e) => setReply(e.target.value)} maxLength={100} placeholder="すぐに参ります。少々お待ちください。" aria-label={L('返事', '답변')} />}
+                  </div>); })}
+              </div>
+            ))}
+            {message && <p className="error">{message}</p>}</section>
           <section className="card"><h3>{L('リンク・記録', '링크·기록')}</h3>
             <div className="chips"><button onClick={() => send({ op: 'reissue' })}>{L('再発行', '재발급')}</button><button onClick={() => send({ op: 'disable' })}>{L('無効化', '비활성화')}</button><button className="red" onClick={async () => { if (!confirm(L('このセッションを削除しますか？\n画面記録・メッセージ・ヒント・評価もすべて削除され、元に戻せません。', '이 세션을 삭제할까요?\n화면 기록·메시지·힌트·평가도 모두 지워지며 되돌릴 수 없습니다.'))) return; try { await api(`/api/admin/sessions/${id}`, { method: 'DELETE' }); location.assign('/admin'); } catch { setMessage(L('削除できませんでした', '삭제하지 못했습니다')); } }}>{L('セッション削除', '세션 삭제')}</button><button onClick={async () => { if (confirm(L('画面記録を削除しますか？', '화면 기록을 삭제할까요?'))) { await api(`/api/admin/sessions/${id}/recording`, { method: 'DELETE' }); cursor.current = 0; setEvents([]); load(); } }}>{L('画面記録を削除', '화면 기록 삭제')}</button></div>
             {link && <p className="link"><code>{link}</code></p>}

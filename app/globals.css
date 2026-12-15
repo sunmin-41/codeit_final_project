@@ -158,3 +158,12 @@ h1,h2,h3,p{margin:0 0 8px}
 .sent-filter{margin-top:10px}
 .tag{display:inline-block;background:#eef6ff;color:#2b6cb0;border-radius:8px;padding:6px 10px;font-size:13px}.tag b{margin-left:4px}
 .row-actions{white-space:nowrap}.row-actions .btn+.btn{margin-left:6px}.btn.danger{color:var(--red)}
+/* 진행자 대리 작업 */
+.proxy h4{margin:14px 0 6px;font-size:13px;color:var(--sub-d)}
+.proxy-item{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.proxy-item button{border:0;border-radius:8px;background:var(--text);color:#fff;padding:8px 12px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+.proxy-item button:disabled{background:var(--line);color:var(--sub);cursor:default}
+.proxy-item small{font-size:12px;color:var(--sub-d);line-height:1.4}.proxy-item.off small{color:var(--sub)}
+.proxy-item input{grid-column:1/-1;height:32px;border:1px solid var(--line);border-radius:8px;padding:0 8px;font-size:13px}
+.status-line{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0;padding:10px;background:var(--bg);border-radius:10px}
+.status-line div{margin:0}.status-line dt{font-size:11px;color:var(--sub)}.status-line dd{margin:0;font-size:13px;font-weight:700}.status-line .warn{font-size:13px}
