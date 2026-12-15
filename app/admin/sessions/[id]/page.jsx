@@ -29,7 +29,7 @@ export default function SessionPage({ params }) {
       again.current = false;
       try {
         await Promise.all([api(`/api/admin/sessions/${id}`).then(setData), pull()]);
-      } catch (e) { if (e.status === 401) location.assign('/admin'); }
+      } catch { /* 다음 주기에 다시 시도 */ }
     } while (again.current);
     busy.current = false;
   }, [id, pull]);

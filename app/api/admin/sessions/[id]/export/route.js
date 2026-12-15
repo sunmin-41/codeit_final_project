@@ -1,8 +1,7 @@
 import { analyze, toCsv } from '@/lib/metrics';
-import { db, isAdmin, fail, guard } from '@/lib/server';
+import { db, fail, guard } from '@/lib/server';
 
 export const GET = guard(async (req, { params }) => {
-  if (!(await isAdmin())) return fail(401, 'admin_only');
   const s = db().get((await params).id);
   if (!s) return fail(404, 'not_found');
   const kind = new URL(req.url).searchParams.get('kind');

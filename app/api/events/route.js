@@ -1,12 +1,12 @@
 // SSE: 참가자는 자기 세션만, 관리자는 ?session=ID 로 선택한 세션을 구독.
-import { bus, participant, isAdmin, fail } from '@/lib/server';
+import { bus, participant, fail } from '@/lib/server';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(req) {
   const wanted = new URL(req.url).searchParams.get('session');
   let id;
-  if (wanted) { if (!(await isAdmin())) return fail(401, 'admin_only'); id = wanted; }
+  if (wanted) { id = wanted; }
   else { const s = await participant(); if (!s) return fail(401, 'no_session'); id = s.id; }
   const enc = new TextEncoder();
   let cleanup = () => {};

@@ -9,11 +9,10 @@ import { TASKS } from '@/lib/domain';
 export default function Admin() {
   const { L } = useLang();
   const [sessions, setSessions] = useState(null);
-  const [login, setLogin] = useState(false);
   const [task, setTask] = useState('P1'); const [label, setLabel] = useState(''); const [link, setLink] = useState('');
   const [heat, setHeat] = useState(null);
   const load = useCallback(async () => {
-    try { setSessions((await api('/api/admin/sessions')).sessions); setLogin(false); } catch (e) { if (e.status === 401) setLogin(true); }
+    try { setSessions((await api('/api/admin/sessions')).sessions); } catch { /* 다음 주기에 다시 시도 */ }
   }, []);
   useEffect(() => { load(); const id = setInterval(load, 5000); return () => clearInterval(id); }, [load]);
   const create = async () => { const r = await api('/api/admin/sessions', { method: 'POST', data: { task, label } }); setLink(location.origin + r.path); load(); };
@@ -22,11 +21,6 @@ export default function Admin() {
     const all = await Promise.all(picked.map((s) => api(`/api/admin/sessions/${s.id}/recording`).then((r) => r.events.map((e) => ({ ...e, run: `${s.id}:${e.run}` })))));
     setHeat({ role, events: all.flat().sort((a, b) => a.t - b.t), count: picked.length });
   };
-  if (login) return (
-    <main className="doc"><LangSwitch className="right" /><h1>{L('UT管理者', 'UT 관리자')}</h1>
-      <p>{L('管理者専用リンクから開いてください。', '관리자 전용 링크로 접속해 주세요.')}</p>
-    </main>
-  );
   return (
     <main className="admin">
       <LangSwitch className="right" /><h1>{L('UTセッション', 'UT 세션')}</h1>

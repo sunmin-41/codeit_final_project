@@ -1,15 +1,13 @@
 import { publicState } from '@/lib/domain';
-import { db, isOnline, isAdmin, body, json, fail, guard, notify } from '@/lib/server';
+import { db, isOnline, body, json, fail, guard, notify } from '@/lib/server';
 
 export const GET = guard(async (_req, { params }) => {
-  if (!(await isAdmin())) return fail(401, 'admin_only');
   const s = db().get((await params).id);
   if (!s) return fail(404, 'not_found');
   return json({ session: { ...s, state: publicState(s.state) }, events: db().events(s.id), online: isOnline(s.id) });
 });
 
 export const POST = guard(async (req, { params }) => {
-  if (!(await isAdmin())) return fail(401, 'admin_only');
   const s = db().get((await params).id);
   if (!s) return fail(404, 'not_found');
   const b = await body(req, 5000);
