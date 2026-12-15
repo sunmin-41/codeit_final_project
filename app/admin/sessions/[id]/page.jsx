@@ -34,12 +34,30 @@ function StatusLine({ state: st, L }) {
   );
 }
 
+const BOXES = ['send', 'numbers', 'task', 'proxy', 'links', 'timeline'];
+// 제목 줄을 누르면 접히고 펴지는 박스
+function Box({ id, title, className = '', open, onToggle, children }) {
+  return (
+    <section className={`card box ${className} ${open ? '' : 'closed'}`} data-box={id}>
+      <h3><button type="button" className="box-head" onClick={onToggle} aria-expanded={open}><span>{title}</span><i aria-hidden="true">▾</i></button></h3>
+      {open && children}
+    </section>
+  );
+}
+
 export default function SessionPage({ params }) {
   const { id } = use(params);
   const { L, lang } = useLang();
   const [data, setData] = useState(null); const [events, setEvents] = useState([]);
   const [tab, setTab] = useState('live'); const [task, setTask] = useState('');
   const [kind, setKind] = useState('chat'); const [filter, setFilter] = useState('all'); const [link, setLink] = useState(''); const [message, setMessage] = useState('');
+  // 오른쪽 박스 접힘 상태(브라우저에 저장)
+  const [closedList, setClosedList] = useState([]);
+  useEffect(() => { try { setClosedList(JSON.parse(localStorage.getItem('ut-admin-boxes') || '[]')); } catch {} }, []);
+  const save = (list) => { try { localStorage.setItem('ut-admin-boxes', JSON.stringify(list)); } catch {} return list; };
+  const setBoxes = (list) => setClosedList(save(list));
+  const closed = new Set(closedList);
+  const toggleBox = (key) => setClosedList((prev) => save(prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key])); // 늘 최신 상태에서 바꾼다
   const [chat, setChat] = useState(''); const [reply, setReply] = useState('');
   const blank = { outcome: 'independent', safety: '', understanding: '', note: '' };
   const [score, setScore] = useState(blank); const [scoreTask, setScoreTask] = useState('');
@@ -98,7 +116,12 @@ export default function SessionPage({ params }) {
           {tab === 'heat' && <Heatmap key={viewTask} events={recorded} role={s.role} />}
         </div>
         <aside>
-          <section className="card chat-admin"><h3>{L('参加者へ送る', '참가자에게 보내기')}</h3>
+          <div className="box-tools">
+            <button type="button" onClick={() => setBoxes([])}>{L('すべて開く', '모두 펼치기')}</button>
+            <button type="button" onClick={() => setBoxes(BOXES)}>{L('すべて閉じる', '모두 접기')}</button>
+          </div>
+          {message && <p className="error">{message}</p>}
+          <Box id="send" className="chat-admin" title={<>{L('参加者へ送る', '참가자에게 보내기')}</>} open={!closed.has('send')} onToggle={() => toggleBox('send')}>
             <div className="chips">{[['chat', L('メッセージ', '메시지')], ['hint', `💡 ${L('ヒント', '힌트')}`]].map(([k, n]) => <button key={k} className={kind === k ? 'on' : ''} onClick={() => setKind(k)}>{n}</button>)}</div>
             <p className="muted">{kind === 'hint'
               ? L(`ヒントとして送り、別に記録します（課題 ${s.task} · 画面 ${s.screen || '不明'}）`, `힌트로 보내고 따로 기록합니다 (과업 ${s.task} · 화면 ${s.screen || '알 수 없음'})`)
@@ -111,9 +134,9 @@ export default function SessionPage({ params }) {
             <div className="chips sent-filter">{[['all', L('すべて', '전체')], ['chat', L('メッセージ', '메시지')], ['hint', L('ヒント', '힌트')]].map(([k, n]) => <button key={k} className={filter === k ? 'on' : ''} onClick={() => setFilter(k)}>{n} {sent.filter((e) => k === 'all' || e.kind === k).length}</button>)}</div>
             <div className="chat-sent">{sent.filter((e) => filter === 'all' || e.kind === filter).map((e) => (
               <p key={e.id} className={e.kind}><time>{new Date(e.at).toLocaleTimeString()}</time>{e.kind === 'hint' && <b>💡 {e.task}{e.detail.screen ? ` · ${e.detail.screen}` : ''}{e.detail.sent ? '' : ` · ${L('記録のみ', '기록만')}`}</b>} {e.detail.text}</p>
-            ))}</div></section>
-          <section className="card"><h3>{L('テスト用の番号（参加者に伝える）', '테스트용 번호 (참가자에게 알려주기)')}</h3><p>PIN <b>{s.secrets.pin}</b> · CODE <b>{s.secrets.code}</b></p></section>
-          <section className="card"><h3>{L('課題の進行', '과업 진행')} · {m.finished ? texts[lang]['mission.adminFinished'] : `${L('ミッション', '미션')} ${m.index + 1} / ${m.total}`}</h3>
+            ))}</div></Box>
+          <Box id="numbers" title={<>{L('テスト用の番号（参加者に伝える）', '테스트용 번호 (참가자에게 알려주기)')}</>} open={!closed.has('numbers')} onToggle={() => toggleBox('numbers')}><p>PIN <b>{s.secrets.pin}</b> · CODE <b>{s.secrets.code}</b></p></Box>
+          <Box id="task" title={<>{L('課題の進行', '과업 진행')} · {m.finished ? texts[lang]['mission.adminFinished'] : `${L('ミッション', '미션')} ${m.index + 1} / ${m.total}`}</>} open={!closed.has('task')} onToggle={() => toggleBox('task')}>
             <p className="muted">{m.finished ? '' : m.complete ? L('完了を確認。参加者画面で次へ進みます', '완료 확인됨. 참가자 화면이 다음으로 넘어갑니다') : m.selfReport ? L('参加者が「確認できました」を押すと次へ', '참가자가 \'확인했어요\'를 누르면 다음으로') : s.task === 'P3' ? L('代理操作で引き渡しを完了すると、参加者に「確認できました」が表示されます', '대행으로 인계를 완료하면 참가자에게 \'확인했어요\' 버튼이 나타납니다') : s.task === 'A4' ? L('未登録画面で職員を呼ぶか「確認できました」で次へ', '미등록 화면에서 직원 호출 또는 \'확인했어요\'로 다음으로') : L('完了すると参加者画面で自動的に次へ', '완료하면 참가자 화면이 자동으로 다음으로')}</p>
             <p className="hint">{L('参加者の画面に表示中のミッション', '참가자 화면에 표시 중인 미션')}<br /><b>{texts.ja[`mission.${s.role}${TASKS[s.role].indexOf(s.task) + 1}`]}</b>{lang === 'ko' && <><br />{texts.ko[`mission.${s.role}${TASKS[s.role].indexOf(s.task) + 1}`]}</>}</p>
             <div className="chips">{TASKS[s.role].map((x) => <button key={x} className={s.task === x ? 'on' : ''} onClick={() => { if (confirm(L(`${x}を開始しますか？状態は初期化されます`, `${x} 과업을 시작할까요? 화면 상태가 초기화됩니다`))) { setTask(''); send({ op: 'task', task: x }); } }}>{x}</button>)}</div>
@@ -125,8 +148,8 @@ export default function SessionPage({ params }) {
               <button disabled={m.finished} onClick={() => { send({ op: 'next', score }); setScore(blank); setScoreTask(''); }}>{L('記録して次のミッションへ', '기록하고 다음 미션으로')}</button>
               <button className="red" disabled={m.finished} onClick={() => { if (confirm(texts[lang]['mission.adminFailConfirm'])) { send({ op: 'next', score: { ...score, outcome: 'failed' } }); setScore(blank); setScoreTask(''); } }}>{texts[lang]['mission.adminFailNext']}</button>
             </div>
-          </section>
-          <section className="card proxy"><h3>{L('代理作業', '대리 작업')}</h3>
+          </Box>
+          <Box id="proxy" className="proxy" title={<>{L('代理作業', '대리 작업')}</>} open={!closed.has('proxy')} onToggle={() => toggleBox('proxy')}>
             <p className="muted">{L('参加者以外の人（代理人・先生・保護者）や正門の機器の動きを代わりに行います。参加者の成功には数えません。', '참가자가 아닌 사람(대리인·교사·보호자)이나 정문 장치의 동작을 대신 처리합니다. 참가자 성공으로 세지 않습니다.')}</p>
             <StatusLine state={s.state} L={L} />
             {PROXY_GROUPS[s.role].map((g) => (
@@ -138,13 +161,12 @@ export default function SessionPage({ params }) {
                     {it.input === 'message' && <input value={reply} onChange={(e) => setReply(e.target.value)} maxLength={100} placeholder="すぐに参ります。少々お待ちください。" aria-label={L('返事', '답변')} />}
                   </div>); })}
               </div>
-            ))}
-            {message && <p className="error">{message}</p>}</section>
-          <section className="card"><h3>{L('リンク・記録', '링크·기록')}</h3>
+            ))}</Box>
+          <Box id="links" title={<>{L('リンク・記録', '링크·기록')}</>} open={!closed.has('links')} onToggle={() => toggleBox('links')}>
             <div className="chips"><button onClick={() => send({ op: 'reissue' })}>{L('再発行', '재발급')}</button><button onClick={() => send({ op: 'disable' })}>{L('無効化', '비활성화')}</button><button className="red" onClick={async () => { if (!confirm(L('このセッションを削除しますか？\n画面記録・メッセージ・ヒント・評価もすべて削除され、元に戻せません。', '이 세션을 삭제할까요?\n화면 기록·메시지·힌트·평가도 모두 지워지며 되돌릴 수 없습니다.'))) return; try { await api(`/api/admin/sessions/${id}`, { method: 'DELETE' }); location.assign('/admin'); } catch { setMessage(L('削除できませんでした', '삭제하지 못했습니다')); } }}>{L('セッション削除', '세션 삭제')}</button><button onClick={async () => { if (confirm(L('画面記録を削除しますか？', '화면 기록을 삭제할까요?'))) { await api(`/api/admin/sessions/${id}/recording`, { method: 'DELETE' }); cursor.current = 0; setEvents([]); load(); } }}>{L('画面記録を削除', '화면 기록 삭제')}</button></div>
             {link && <p className="link"><code>{link}</code></p>}
-            <p>{[['events', 'events.csv'], ['taps', 'taps.csv'], ['metrics', 'metrics.json']].map(([k, n]) => <a key={k} className="btn sm ghost" href={`/api/admin/sessions/${id}/export?kind=${k}`}>{n}</a>)}</p></section>
-          <section className="card timeline"><h3>{L('タイムライン', '타임라인')}</h3>{[...data.events].reverse().map((e) => <p key={e.id}><time>{new Date(e.at).toLocaleTimeString()}</time> <b>{e.actor}</b> {e.task} {e.type}</p>)}</section>
+            <p>{[['events', 'events.csv'], ['taps', 'taps.csv'], ['metrics', 'metrics.json']].map(([k, n]) => <a key={k} className="btn sm ghost" href={`/api/admin/sessions/${id}/export?kind=${k}`}>{n}</a>)}</p></Box>
+          <Box id="timeline" className="timeline" title={<>{L('タイムライン', '타임라인')}</>} open={!closed.has('timeline')} onToggle={() => toggleBox('timeline')}>{[...data.events].reverse().map((e) => <p key={e.id}><time>{new Date(e.at).toLocaleTimeString()}</time> <b>{e.actor}</b> {e.task} {e.type}</p>)}</Box>
         </aside>
       </div>
     </main>

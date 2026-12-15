@@ -124,7 +124,7 @@ h1,h2,h3,p{margin:0 0 8px}
 .admin{max-width:1280px;margin:0 auto;padding:20px}.admin td,.admin th{padding:8px;border-bottom:1px solid var(--bg);text-align:left}
 .columns{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:20px}@media(max-width:900px){.columns{grid-template-columns:1fr}}
 .controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}.controls input,.controls select{height:34px;border:1px solid var(--line);border-radius:8px;padding:0 8px}.controls input[type=range]{flex:1}
-.link{width:100%;word-break:break-all;font-size:13px}.timeline{max-height:360px;overflow:auto;font-size:12px}.timeline p{margin:0 0 4px}
+.link{width:100%;word-break:break-all;font-size:13px}.timeline{max-height:360px;overflow:auto}.timeline p{font-size:12px}.timeline p{margin:0 0 4px}
 .frame{position:relative;border:1px solid var(--line);background:#fff}.frame iframe{border:0;display:block}.frame-over{position:absolute;inset:0;overflow:hidden}
 .tapdot{position:absolute;width:26px;height:26px;margin:-13px;border-radius:50%;background:#e35c5788;border:2px solid var(--red)}
 .heat{display:flex;gap:16px;flex-wrap:wrap}.metrics{flex:1;min-width:260px;font-size:13px}.metrics td{padding:4px}
@@ -167,3 +167,8 @@ h1,h2,h3,p{margin:0 0 8px}
 .proxy-item input{grid-column:1/-1;height:32px;border:1px solid var(--line);border-radius:8px;padding:0 8px;font-size:13px}
 .status-line{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0;padding:10px;background:var(--bg);border-radius:10px}
 .status-line div{margin:0}.status-line dt{font-size:11px;color:var(--sub)}.status-line dd{margin:0;font-size:13px;font-weight:700}.status-line .warn{font-size:13px}
+/* 진행자 화면: 접었다 폈다 하는 박스 */
+.box>h3{margin:0}.box-head{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;padding:0;font:inherit;font-weight:700;text-align:left;color:inherit;cursor:pointer}
+.box-head span{flex:1}.box-head i{font-style:normal;color:var(--sub);transition:transform .2s}.box.closed .box-head i{transform:rotate(-90deg)}
+.box>h3+*{margin-top:12px}.box.closed{padding-top:14px;padding-bottom:14px}
+.box-tools{display:flex;justify-content:flex-end;gap:6px;margin-bottom:8px}.box-tools button{border:0;border-radius:8px;background:var(--bg);padding:6px 12px;font-size:12px;color:var(--sub-d);cursor:pointer}
