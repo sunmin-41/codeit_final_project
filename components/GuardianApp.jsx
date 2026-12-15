@@ -2,6 +2,8 @@
 import { useState } from 'react';
 import { validateAgent } from '@/lib/domain';
 import { useLang } from './Lang';
+import GuardianSchedule from './GuardianSchedule';
+import GuardianHistory from './GuardianHistory';
 
 const G = '/assets/fig/g/';
 const WEEK = [['29', '30', '1', '2', '3', '4', '5']];
@@ -17,9 +19,8 @@ export default function GuardianApp({ state, act }) {
   const [seg, setSeg] = useState('pickup');
   const [homeSeg, setHomeSeg] = useState('pickup'); // 홈 카드 탭: 등원(S032) / 하원(S033)
   const [sheet, setSheet] = useState(false);
-  const [pick, setPick] = useState(null);
-  const [draft, setDraft] = useState({}); // 등하원 관리: 시트에서 고른 사람(제출 전) {arrival, pickup}
-  const [confirm, setConfirm] = useState(false);
+  const [sub, setSub] = useState('g-schedule-pickup'); // 등하원 관리 안에서 보고 있는 화면(시트·팝업 포함)
+  const [hsub, setHsub] = useState('g-history'); // 출결 기록 안에서 보고 있는 화면
   const [view, setView] = useState({ name: 'list' });
   const child = state.children[0];
   const first = child.kana.split(' ')[1] || child.kana; // Figma: 「はると」(히라가나)
@@ -28,14 +29,14 @@ export default function GuardianApp({ state, act }) {
   const escort = state.assignment.agentId === 'self' ? L('自分', '본인') : agent ? `${agent.relation}(${agent.name})` : '—';
   const h = state.handover;
   const time = (iso) => (iso ? new Date(iso).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }) : '--:--');
-  const go = (t) => { setTab(t); setView({ name: 'list' }); setSheet(false); setConfirm(false); };
+  const go = (t) => { setTab(t); setView({ name: 'list' }); setSheet(false); };
   const errorText = (code) => ({
     required: L('入力してください', '입력해 주세요'), kana: L('ひらがな、またはカタカナで入力してください', '히라가나 또는 가타카나로 입력해 주세요'),
     phone: L('正しい電話番号を入力してください', '올바른 전화번호를 입력해 주세요'), date: L('正しい日付を入力してください', '올바른 날짜를 입력해 주세요'),
     underage: L('18歳未満の方は登録できません', '18세 미만은 등록할 수 없어요'), too_long: L('長すぎます', '너무 길어요'),
   }[code]);
 
-  const screen = confirm ? 'g-change-confirm' : sheet ? 'g-change-sheet' : tab === 'agents' ? `g-agents-${view.name}${view.name === 'form' ? `-${view.step}` : ''}` : tab === 'schedule' ? `g-schedule-${seg}` : `g-${tab}`;
+  const screen = tab === 'schedule' ? sub : tab === 'history' ? hsub : tab === 'agents' ? `g-agents-${view.name}${view.name === 'form' ? `-${view.step}` : ''}` : tab === 'schedule' ? `g-schedule-${seg}` : `g-${tab}`;
 
   const agentsBody = () => {
     if (view.name === 'form') {
@@ -113,7 +114,7 @@ export default function GuardianApp({ state, act }) {
     <div className={`g is-${tab}`} data-screen={screen}>
       <div className="gsb"><span>9:41</span><i /><div><img src={`${G}sb-cell.svg`} alt="" /><img src={`${G}sb-wifi.svg`} alt="" /><img src={`${G}sb-battery.svg`} alt="" /></div></div>
       {tab === 'home' && <div className="ghd"><b>{first}<img src={`${G}chev-down.svg`} alt="" /></b><span><img src={`${G}bell.svg`} alt="" /><img src={`${G}person.svg`} alt="" /></span></div>}
-      {tab !== 'schedule' && <div className={`g-scroll ${tab === 'home' ? 'is-home' : ''}`} data-scroll>
+      {tab !== 'schedule' && tab !== 'history' && <div className={`g-scroll ${tab === 'home' ? 'is-home' : ''}`} data-scroll>
         {tab === 'home' && (
           // Figma 4187:14827 (S033) 홈_하원_기본
           <div className="gh">
@@ -151,7 +152,7 @@ export default function GuardianApp({ state, act }) {
                 ? <div className="gh-actions off"><button disabled>{L('登園時間変更', '등원 시간 변경')}</button><i /><button disabled>{L('代理人の変更', '대리인 변경')}</button></div>
                 : <div className="gh-actions">
                   <button onClick={() => go('schedule')}>{L('降園時間を変更', '하원 시간 변경')}</button><i />
-                  <button onClick={() => { go('schedule'); setSeg('pickup'); setSheet(true); }}>{L('代理人を指定', '대리인 지정')}</button>
+                  <button onClick={() => { go('schedule'); setSeg('pickup'); setSheet('escort'); }}>{L('代理人を指定', '대리인 지정')}</button>
                 </div>}
             </section>
             <section className="gh-notice">
@@ -166,14 +167,6 @@ export default function GuardianApp({ state, act }) {
             </section>
           </div>
         )}
-        {tab === 'history' && (
-          <>
-            <h1>{L('出欠履歴', '출결 기록')}</h1>
-            <section className="card stats"><div><span>{L('出席', '출석')}</span><b>3{L('日', '일')}</b></div><div><span>{L('平均降園', '평균 하원')}</span><b>16:27</b></div></section>
-            {h.doneAt && <div className="hist"><b>12/4</b><span>{L('降園', '하원')} {time(h.doneAt)}<small>{escort}</small></span></div>}
-            {state.history.map((r) => <div className="hist" key={r.date}><b>{r.date.slice(5).replace('-', '/')}</b><span>{L('登園', '등원')} {r.arrival}　{L('降園', '하원')} {r.pickup}<small>{L('お迎え', '데리러 온 사람')}: {r.by}</small></span></div>)}
-          </>
-        )}
         {tab === 'agents' && <div className="g-agents">{agentsBody()}</div>}
       </div>}
       <nav className="gtab">
@@ -182,94 +175,8 @@ export default function GuardianApp({ state, act }) {
         ))}
         <i className="gtab-home" />
       </nav>
-      {tab === 'schedule' && (() => {
-        const people = [{ id: 'self', relation: L('自分', '본인'), name: '佐藤 美咲', kana: 'さとう みさき', photo: `${G}self.png` }, ...state.agents];
-        const cur = seg === 'pickup' ? state.assignment.agentId : 'self';
-        const chosen = draft[seg] ?? cur;
-        const person = people.find((x) => x.id === chosen);
-        const changed = chosen !== cur;
-        const picked = people.find((x) => x.id === (pick ?? chosen));
-        const row = (label, value, strong, onClick) => (
-          <div className="gs-row" onClick={onClick}><span>{label}</span><b className={strong ? 'on' : ''}>{value}<img src={`${G}row-chev.svg`} alt="" /></b></div>
-        );
-        return (
-          <>
-            <div className="gsh">
-              <b>{first}<img src={`${G}chev-down2.svg`} alt="" /></b>
-              <span className="gs-toggle"><i className="on">{L('出席', '출석')}</i><i>{L('欠席', '결석')}</i></span>
-            </div>
-            <div className="gs">
-              <div className="gs-cal">
-                <div className="gs-grid">
-                  <div className="gs-month"><img src={`${G}arrow-left.svg`} alt="" /><b>2026{L('年', '년 ')}12{L('月', '월')}</b><img src={`${G}arrow-right.svg`} alt="" /></div>
-                  <div className="gs-week">{(lang === 'ko' ? '일월화수목금토' : '日月火水木金土').split('').map((d) => <span key={d}>{d}</span>)}</div>
-                  <div className="gs-days">{[['29', 'x'], ['30', 'p'], ['1', 'p'], ['2', 'p'], ['3', 'sel'], ['4', 'f'], ['5', 'x']].map(([d, c]) => (
-                    <span key={d} className={c}>{c === 'sel' && <img src={`${G}cal-frog.svg`} alt="" />}<em>{d}</em></span>
-                  ))}</div>
-                  <i className="gs-dot red" /><i className="gs-dot org" />
-                </div>
-                <div className="gs-legend"><span><i className="blue" />{L('ママ (美咲)', '엄마 (미사키)')}</span><span><i className="red" />{L('パパ (健太)', '아빠 (겐타)')}</span><span><i className="org" />{L('叔母(ゆい)', '이모(유이)')}</span></div>
-                <img className="gs-more" src={`${G}cal-chev.svg`} alt="" />
-              </div>
-              <div className="gs-card">
-                <div className="gh-tabs">{[['arrival', '登園', '등원'], ['pickup', '降園', '하원']].map(([v, ja, ko]) => <button key={v} className={seg === v ? 'on' : ''} onClick={() => setSeg(v)}>{L(ja, ko)}</button>)}</div>
-                <div className="gs-body">
-                  <div className="gs-head">
-                    <small>{seg === 'pickup' ? L('12月3日 登園の付き添い', '12월 3일 등원 동행') : L('12月4日 登園の付き添い', '12월 4일 등원 동행')}</small>
-                    <h2><em>{seg === 'pickup' ? '14:00' : '8:30'}</em>{seg === 'pickup' ? L('降園予定', '하원 예정') : L('登園予定', '등원 예정')}</h2>
-                  </div>
-                  <div className="gs-rows">
-                    {seg === 'arrival' && row(L('今日の体調', '오늘의 컨디션'), L('体温を入力するだけです', '체온만 입력하면 돼요'), false)}
-                    {row(L('付き添い', '동행'), person.relation, true, () => { setPick(chosen); setSheet(true); })}
-                    {row(L('登園時間', '등원 시간'), seg === 'pickup' ? '14:00' : '8:30', true)}
-                    {row(L('先生への伝言', '선생님께 전할 말'), L('なし', '없음'), false)}
-                  </div>
-                </div>
-              </div>
-              {seg === 'arrival' && !changed
-                ? <button className="gs-cta" disabled>{L('健康情報を入力してください', '건강 정보를 입력해 주세요')}</button>
-                : <button className="gs-cta" disabled={!changed} onClick={() => setConfirm(true)}>{L('提出する', '제출하기')}</button>}
-            </div>
-            {sheet && (
-              <div className="gdim" onClick={() => { setSheet(false); setPick(null); }}>
-                <div className="gsheet" role="dialog" onClick={(e) => e.stopPropagation()}>
-                  <img className="handle" src={`${G}handle.svg`} alt="" />
-                  <div className="gsheet-list">
-                    <h2>{seg === 'pickup' ? L('今日は誰がお迎えに行きますか？', '오늘은 누가 데리러 가나요?') : L('今日は誰が送りますか？', '오늘은 누가 데려다주나요?')}</h2>
-                    {people.map((a) => (
-                      <button key={a.id} className="gsheet-p" onClick={() => setPick(a.id)}>
-                        <img className="ph" src={a.photo} alt="" />
-                        <span><b>{a.relation}</b><small>{a.name} ({a.kana})</small></span>
-                        <img className="ck" src={`${G}${(pick ?? chosen) === a.id ? 'check-on' : 'check-off'}.svg`} alt="" />
-                      </button>
-                    ))}
-                    <div className="gsheet-add"><i><img src={`${G}plus.svg`} alt="" /></i>{L('代理人を追加', '대리인 추가')}</div>
-                  </div>
-                  <button className="gsheet-cta" onClick={() => { setDraft((d) => ({ ...d, [seg]: pick ?? chosen })); setSheet(false); setPick(null); }}>{L(`${picked?.relation}に変更`, `${picked?.relation}(으)로 변경`)}</button>
-                </div>
-              </div>
-            )}
-            {confirm && (
-              <div className="gdim">
-                <div className="gmodal" role="dialog">
-                  <img className="handle" src={`${G}handle2.svg`} alt="" />
-                  <div className="gmodal-in">
-                    <div className="gmodal-t"><h2>{L('変更前にご確認ください', '변경 전에 확인해 주세요')}</h2><p>{L(`12月4日 (金) は${person.relation}が送ります`, `12월 4일 (금)은 ${person.relation}이(가) 데려다줘요`)}</p></div>
-                    <div className="gmodal-items">
-                      <div><i className="ic1"><img src={`${G}m-ic1.svg`} alt="" /></i><span><b>{L(`この日は${person.relation}に変わります`, `이날은 ${person.relation}(으)로 바뀌어요`)}</b><small>{L('代理人の設定より優先されます', '대리인 설정보다 우선돼요')}</small></span></div>
-                      <div><img className="ic2" src={`${G}m-ic2.svg`} alt="" /><span><b>{L('朝に健康情報の入力が必要です', '아침에 건강 정보 입력이 필요해요')}</b><small>{L(`入力がないと${person.relation}が送ることはできません`, `입력하지 않으면 ${person.relation}이(가) 데려다줄 수 없어요`)}</small></span></div>
-                    </div>
-                    <button className="gmodal-cta" onClick={async () => {
-                      if (seg !== 'pickup' || await act('change_assignment', { agentId: chosen })) { setConfirm(false); setDraft((d) => ({ ...d, [seg]: undefined })); }
-                    }}>{L('この内容で変更', '이 내용으로 변경')}</button>
-                  </div>
-                  <button className="gmodal-close" onClick={() => setConfirm(false)}>{L('閉じる', '닫기')}</button>
-                </div>
-              </div>
-            )}
-          </>
-        );
-      })()}
+      {tab === 'history' && <GuardianHistory {...{ state, L, lang, first }} onScreen={setHsub} />}
+      {tab === 'schedule' && <GuardianSchedule {...{ state, act, L, lang, first, seg, setSeg }} open={sheet} setOpen={setSheet} onScreen={setSub} />}
     </div>
   );
 }
