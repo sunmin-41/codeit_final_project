@@ -5,10 +5,11 @@ import { api } from '@/components/api';
 import { LangSwitch, useLang } from '@/components/Lang';
 import { Player, Heatmap } from '@/components/Recording';
 import { TASKS, IMPORTANCE } from '@/lib/domain';
+import texts from '@/lib/texts.json';
 
 export default function SessionPage({ params }) {
   const { id } = use(params);
-  const { L } = useLang();
+  const { L, lang } = useLang();
   const [data, setData] = useState(null); const [events, setEvents] = useState([]);
   const [tab, setTab] = useState('live'); const [task, setTask] = useState('');
   const [hint, setHint] = useState(''); const [link, setLink] = useState(''); const [message, setMessage] = useState('');
@@ -70,6 +71,7 @@ export default function SessionPage({ params }) {
         <aside>
           <section className="card"><h3>{L('テスト用の番号（参加者に伝える）', '테스트용 번호 (참가자에게 알려주기)')}</h3><p>PIN <b>{s.secrets.pin}</b> · CODE <b>{s.secrets.code}</b></p></section>
           <section className="card"><h3>{L('課題の進行', '과업 진행')}</h3>
+            <p className="hint">{L('参加者に口頭で伝える', '참가자에게 말로 전달')}<br /><b>{texts.ja[`mission.${s.role}${TASKS[s.role].indexOf(s.task) + 1}`]}</b>{lang === 'ko' && <><br />{texts.ko[`mission.${s.role}${TASKS[s.role].indexOf(s.task) + 1}`]}</>}</p>
             <div className="chips">{TASKS[s.role].map((x) => <button key={x} className={s.task === x ? 'on' : ''} onClick={() => { if (confirm(L(`${x}を開始しますか？状態は初期化されます`, `${x} 과업을 시작할까요? 화면 상태가 초기화됩니다`))) { setTask(''); send({ op: 'task', task: x }); } }}>{x}</button>)}</div>
             <label className="field"><span>{L('結果', '결과')}</span><select value={score.outcome} onChange={(e) => setScore({ ...score, outcome: e.target.value })}><option value="independent">{L('自力で成功', '독립 성공')}</option><option value="assisted">{L('ヒントで成功', '도움 성공')}</option><option value="failed">{L('失敗', '실패')}</option></select></label>
             {[['safety', L('安全（遮断・記録の一致）', '안전(차단·기록 일치)')], ['understanding', L('利用者の理解', '사용자 이해')], ['note', L('詰まった点・発言', '막힌 지점·발언')]].map(([k, t]) => <label className="field" key={k}><span>{t}</span><input value={score[k]} onChange={(e) => setScore({ ...score, [k]: e.target.value })} /></label>)}

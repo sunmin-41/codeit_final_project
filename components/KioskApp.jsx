@@ -3,6 +3,9 @@ import { useEffect, useState } from 'react';
 import { useLang } from './Lang';
 
 const A = '/assets/';
+const M = '/assets/fig/main/';
+const C = '/assets/fig/card/';
+const R = '/assets/fig/reading/';
 const at = (x, y, w, h) => ({ left: x, top: y, width: w, height: h });
 
 export default function KioskApp({ state, act }) {
@@ -10,9 +13,21 @@ export default function KioskApp({ state, act }) {
   const [input, setInput] = useState('');
   const [access, setAccess] = useState({ larger: false, lower: false, voice: false });
   const [printed, setPrinted] = useState(false);
+  const [reading, setReading] = useState(false);
+  const [missed, setMissed] = useState(false); // A3: 첫 번째 태그는 읽기 실패
   const a = state.auth; const call = state.staffCall;
   const step = call && call.status !== 'closed' ? 'staff' : a.status === 'none' ? 'main' : a.status === 'unregistered' ? 'unregistered' : a.status === 'failed' ? 'failed'
-    : a.status === 'verified' ? (printed ? 'done' : 'print') : a.step;
+    : a.status === 'verified' ? (printed ? 'done' : 'print') : a.step === 'card' ? (reading ? 'reading' : missed ? 'unread' : 'card') : a.step;
+  // 카드를 대면 '인식 중'을 3초 보여준 뒤 비밀번호로 넘어간다
+  useEffect(() => {
+    if (!reading) return undefined;
+    const t = setTimeout(async () => {
+      if (state.task === 'A3' && !missed) setMissed(true); else await act('kiosk_card');
+      setReading(false);
+    }, 3000);
+    return () => clearTimeout(t);
+  }, [reading]);
+  useEffect(() => { if (a.status === 'none') setMissed(false); }, [a.status]);
   useEffect(() => { setInput(''); if (a.status === 'none') setPrinted(false); }, [a.step, a.status, a.attempts]);
   useEffect(() => {
     if (!access.voice || typeof speechSynthesis === 'undefined') return;
@@ -46,29 +61,70 @@ export default function KioskApp({ state, act }) {
     </>
   );
 
+  const tagScreen = (title, sub) => (
+      <div className="km kc">
+        <div className="kc-head">
+          <button className="kc-back" aria-label="back" onClick={() => act('kiosk_reset')}><img src={`${C}back.svg`} alt="" /></button>
+          <h1 data-speak>{title}</h1>
+          <p data-speak>{sub}</p>
+        </div>
+        <div className="kc-body">
+          <button className={`kc-reader ${lang}`} aria-label="card" onClick={() => setReading(true)}><img src={`${C}reader-${lang}.png`} alt="" /></button>
+          <div className="kc-help">
+            <p>{L('お困りですか？', '문제가 있으신가요?')}</p>
+            <button className="kc-staff" onClick={() => act('staff_call')}><span>{L('職員を呼ぶ', '직원 호출')}</span></button>
+            <div className="km-acc">
+              {acc.map(([k, t]) => <button key={k} aria-pressed={access[k]} onClick={() => setAccess((v) => ({ ...v, [k]: !v[k] }))}><img src={`${M}${k}.svg`} alt="" /><span>{t}</span></button>)}
+            </div>
+          </div>
+        </div>
+      </div>
+  );
   const screens = {
+    // Figma 4187:6652(JA) · 4187:5987(KO) 메인
     main: () => (
-      <>
-        <img className="kimg" src={`${A}logo.png`} style={at(78, 134, 66, 66)} alt="" />
-        <b className="kname" style={at(156, 132, 440, 72)}>{L('アスク保育園', '아스쿠 보육원')}</b>
-        <button className="kflag" style={at(634, 114, 100, 100)} aria-label="language" onClick={() => setLang(lang === 'ko' ? 'ja' : 'ko')}><img src={`${A}${lang === 'ko' ? 'circle-ko' : 'circle'}.svg`} alt="" /></button>
-        <Btn box={[758, 110, 248, 108]} kind="mint" onClick={() => act('staff_call')}>{L('職員を呼ぶ', '직원 호출')}</Btn>
-        <Img src="hero.png" box={[0, 244, 1080, 230]} />
-        <h1 className="kt k-title left" style={at(64, 524, 952, 90)} data-speak>{L('本日はどのようなご用件ですか？', '어떻게 오셨나요?')}</h1>
-        <p className="kt k-sub left" style={at(64, 636, 952, 72)} data-speak>{L('該当するものをタッチしてください', '방문하신 목적을 골라주세요')}</p>
-        <button className="kcard" style={at(64, 800, 952, 360)} onClick={() => act('staff_call')}><b>{L('保護者の方', '보호자')}</b><span>{L('QRコードですぐに入れます', 'QR 코드로 바로 입장해요')}</span><img src={`${A}card-guardian.svg`} alt="" /></button>
-        <button className="kcard dark" style={at(64, 1184, 464, 360)} onClick={() => act('kiosk_start')}><b>{L('代理の方', '대리인')}</b><span>{L('本人確認をします', '간단한 인증을 진행해요')}</span><img src={`${A}card-agent.svg`} alt="" /></button>
-        <button className="kcard dark" style={at(552, 1184, 464, 360)} onClick={() => act('staff_call')}><b>{L('ご来園の方', '외부인')}</b><span>{L('受付をご案内します', '방문 접수를 도와드려요')}</span><img src={`${A}card-visitor.svg`} alt="" /></button>
-        <div className="kaccbar">{accRow}</div>
-      </>
+      <div className="km">
+        <div className="km-top">
+          <div className="km-header">
+            <div className="km-brand"><img src={`${M}logo.png`} width="72" height="72" alt="" /><p>{L('アスク保育園', '아스쿠 보육원')}</p></div>
+            <div className="km-actions">
+              <button className="km-flag" aria-label="language" onClick={() => setLang(lang === 'ko' ? 'ja' : 'ko')}><img src={`${M}flag-${lang}.svg`} alt="" /></button>
+              <button className="km-staff" onClick={() => act('staff_call')}><span>{L('職員を呼ぶ', '직원 호출')}</span></button>
+            </div>
+          </div>
+          <div className="km-intro">
+            <div className="km-banner"><img src={`${M}banner.png`} alt="" /></div>
+            <div className="km-titles"><h1 data-speak>{L('本日はどのようなご用件ですか？', '어떻게 오셨나요?')}</h1><p data-speak>{L('該当するものをタッチしてください', '방문하신 목적을 골라주세요')}</p></div>
+          </div>
+        </div>
+        <div className="km-cards">
+          <button className="km-card"><span><b>{L('保護者の方', '보호자')}</b><small>{L('QRコードですぐに入れます', 'QR 코드로 바로 입장해요')}</small></span><img src={`${M}guardian.svg`} alt="" /></button>
+          <div className="km-pair">
+            <button className="km-card dark" onClick={() => act('kiosk_start')}><span><b>{L('代理の方', '대리인')}</b><small>{L('本人確認をします', '간단한 인증을 진행해요')}</small></span><img src={`${M}agent.svg`} alt="" /></button>
+            <button className="km-card dark" onClick={() => act('staff_call')}><span><b>{L('ご来園の方', '외부인')}</b><small>{L('受付をご案内します', '방문 접수를 도와드려요')}</small></span><img src={`${M}visitor.svg`} alt="" /></button>
+          </div>
+          <div className="km-acc">
+            {acc.map(([k, t]) => <button key={k} aria-pressed={access[k]} onClick={() => setAccess((v) => ({ ...v, [k]: !v[k] }))}><img src={`${M}${k}.svg`} alt="" /><span>{t}</span></button>)}
+          </div>
+        </div>
+      </div>
     ),
-    card: () => (
-      <>
-        <Title>{L('身分証をかざしてください', '신분증을 태그해주세요')}</Title>
-        <Sub>{L('本人確認のため\nマイナンバーカードか運転免許証が必要です', '본인 확인을 위해\n마이넘버카드나 운전면허증이 필요해요')}</Sub>
-        <button className="ktap" style={at(64, 499, 952, 749)} aria-label="card" onClick={() => act('kiosk_card')}><img src={`${A}card-reader.png`} alt="" /></button>
-        {help}
-      </>
+    // Figma 4187:8058(JA) · 4187:6703(KO) 신분증 태그
+    card: () => tagScreen(L('身分証をかざしてください', '신분증을 태그해주세요'), L('本人確認のため\nマイナンバーカードか\n運転免許証が必要です', '본인 확인을 위해\n마이넘버카드나 운전면허증이 필요해요')),
+    // Figma 4187:8127(JA) · 4187:7210(KO) 카드 읽기 실패 (A3)
+    unread: () => tagScreen(L('カードを読み取れません', '카드를 읽지 못했어요'), L('次の画面が表示されるまで\nカードを離さないでください', '다음 화면이 나올 때까지\n카드를 리더기에 계속 태그해주세요')),
+    // Figma 4187:7948(JA) · 4187:7838(KO) 카드 인식 중
+    reading: () => (
+      <div className="km kc">
+        <div className="kc-head">
+          <h1 data-speak>{L('カードを確認しています', '카드를 확인하고 있어요')}</h1>
+          <p data-speak>{L('しばらくお待ちください', '잠시만 기다려주세요')}</p>
+        </div>
+        <div className="kr-body">
+          <img className={`kr-card ${lang}`} src={`${R}card-${lang}.png`} alt="" />
+          <div className="kr-wait"><img src={`${R}spinner.svg`} alt="" /><p>{L('本人確認中…', '본인 확인 중...')}</p></div>
+        </div>
+      </div>
     ),
     pin: () => (
       <>

@@ -4,7 +4,6 @@ import { api } from '@/components/api';
 import { LangSwitch, useLang } from '@/components/Lang';
 import { Stage } from '@/components/Stage';
 import { useRecorder } from '@/components/useRecorder';
-import MissionCard from '@/components/MissionCard';
 import GuardianApp from '@/components/GuardianApp';
 import KioskApp from '@/components/KioskApp';
 import TeacherApp from '@/components/TeacherApp';
@@ -44,11 +43,10 @@ export default function ParticipantPage() {
     <>
       <Stage ref={stage} w={w} h={h}>
         <App key={me.task} state={me.state} act={act} />
-        {me.running && <MissionCard role={me.role} task={me.task} />}
-        {recording && <div className={`rec rec-${me.role}`} data-tool>● {L('記録中', '기록 중')}</div>}
         {toast && <div className="toast" role="alert">{toast}</div>}
       </Stage>
-      <LangSwitch className={`float ${me.role}`} />
+      {/* 키오스크 언어는 메인 화면의 국기 버튼으로만 바꾼다 */}
+      {me.role !== 'kiosk' && <LangSwitch className={`float ${me.role}`} />}
     </>
   );
 }
