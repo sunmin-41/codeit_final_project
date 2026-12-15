@@ -46,14 +46,19 @@ export default function ParticipantPage() {
   };
   return (
     <>
-      {/* 메시지가 처음 오면 옆 패널 자리를 만들고, 그 뒤로는 계속 둔다(화면 크기가 자꾸 바뀌지 않게) */}
-      <Stage ref={stage} w={w} h={h} side={me.messages?.length ? <Chat messages={me.messages} /> : null}>
+      {/* 왼쪽 패널: 미션지 · 진행자 메시지 · 언어. 화면(디자인)은 나머지 공간에 맞춰 줄여 가리지 않는다 */}
+      {/* 휴대폰에서는 화면 안에 접을 수 있는 카드로 뜨고, 새 미션·새 메시지가 오면 다시 펼쳐진다 */}
+      <Stage ref={stage} w={w} h={h} sideKey={`${me.state.mission.index}:${me.state.mission.finished}:${me.messages?.at(-1)?.id ?? ''}`} side={(
+        <>
+          <Mission role={me.role} mission={me.state.mission} onNext={next} />
+          {me.messages?.length > 0 && <Chat messages={me.messages} />}
+          {/* 키오스크 언어는 메인 화면의 국기 버튼으로만 바꾼다 */}
+          {me.role !== 'kiosk' && <LangSwitch className="side-lang" />}
+        </>
+      )}>
         <App key={me.task} state={me.state} act={act} />
-        <Mission role={me.role} mission={me.state.mission} onNext={next} />
         {toast && <div className="toast" role="alert">{toast}</div>}
       </Stage>
-      {/* 키오스크 언어는 메인 화면의 국기 버튼으로만 바꾼다 */}
-      {me.role !== 'kiosk' && <LangSwitch className={`float ${me.role}`} />}
     </>
   );
 }

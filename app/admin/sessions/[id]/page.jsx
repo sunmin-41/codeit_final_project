@@ -74,7 +74,7 @@ export default function SessionPage({ params }) {
         </div>
         <aside>
           <section className="card chat-admin"><h3>{L('参加者へメッセージ', '참가자에게 메시지')}</h3>
-            <p className="muted">{L('参加者の画面の横に表示されます（画面は隠しません）', '참가자 화면 옆에 표시됩니다 (화면을 가리지 않음)')}</p>
+            <p className="muted">{L('参加者の画面の左側に表示されます（画面は隠しません）', '참가자 화면 왼쪽에 표시됩니다 (화면을 가리지 않음)')}</p>
             <div className="chat-sent">{data.events.filter((e) => e.type === 'chat').slice(-5).map((e) => <p key={e.id}><time>{new Date(e.at).toLocaleTimeString()}</time> {e.detail.text}</p>)}</div>
             <div className="chips">{QUICK.map((q) => <button key={q} onClick={() => setChat(q)}>{q}</button>)}</div>
             <form className="controls" onSubmit={(e) => { e.preventDefault(); if (!chat.trim()) return; send({ op: 'chat', text: chat }); setChat(''); }}>

@@ -128,27 +128,16 @@ h1,h2,h3,p{margin:0 0 8px}
 .frame{position:relative;border:1px solid var(--line);background:#fff}.frame iframe{border:0;display:block}.frame-over{position:absolute;inset:0;overflow:hidden}
 .tapdot{position:absolute;width:26px;height:26px;margin:-13px;border-radius:50%;background:#e35c5788;border:2px solid var(--red)}
 .heat{display:flex;gap:16px;flex-wrap:wrap}.metrics{flex:1;min-width:260px;font-size:13px}.metrics td{padding:4px}
-/* 참가자용 미션지: 화면(Stage) 설계 크기 기준. 한 번에 미션 하나 */
-.mission{position:absolute;z-index:35;left:50%;translate:-50% 0;bottom:96px;width:362px}
-.mission-card{background:#fef7df;border:2px solid var(--mint);border-radius:16px;padding:14px 16px;box-shadow:0 10px 28px rgba(25,31,40,.18)}
+/* 참가자 화면 왼쪽 패널: 미션지 · 진행자 메시지 · 언어 (화면 밖, 디자인을 가리지 않음) */
+.side{position:fixed;z-index:45;top:0;left:0;bottom:0;display:flex;flex-direction:column;gap:16px;padding:20px 16px;background:#fff;box-shadow:1px 0 0 var(--line);overflow:hidden}
+.side .lang{align-self:flex-start;margin-top:auto}
+.mission-card{background:#fef7df;border:2px solid var(--mint);border-radius:16px;padding:16px}
 .mission-head{display:flex;align-items:center;gap:10px}
-.mission-label{font-size:13px;font-weight:700;color:var(--mint-d)}
+.mission-label{font-size:14px;font-weight:700;color:var(--mint-d)}
 .mission-dots{display:inline-flex;gap:5px;margin-left:auto}.mission-dots i{width:8px;height:8px;border-radius:50%;background:#d1d6db}.mission-dots i.now{background:var(--mint)}.mission-dots i.done{background:var(--mint-d)}
-.mission-toggle{border:0;background:none;color:var(--sub-d);font:inherit;font-size:13px;font-weight:700;padding:4px 2px;cursor:pointer}
-.mission-body{margin:8px 0 0;font-size:15px;line-height:1.5;font-weight:700;color:#523a23}
-.mission-done-btn{margin-top:12px;width:100%;min-height:48px;border:0;border-radius:12px;background:var(--mint);color:#fff;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
-.mission-pill{display:block;margin-left:auto;border:2px solid var(--mint);border-radius:999px;background:#fef7df;color:#523a23;font:inherit;font-size:13px;font-weight:700;padding:10px 16px;cursor:pointer;box-shadow:0 6px 18px rgba(25,31,40,.16)}
-.mission-card.celebrate{text-align:center;padding:22px 16px}.mission-frog{font-size:44px;line-height:1}.mission-done-text{margin:8px 0 0;font-size:18px;font-weight:700;color:var(--mint-d)}
-.mission-kiosk{width:1000px;bottom:16px}
-.mission-kiosk .mission-card{border-radius:28px;padding:20px 36px}.mission-kiosk .mission-label{font-size:26px}.mission-kiosk .mission-body{font-size:32px;line-height:1.4;margin-top:8px}
-.mission-kiosk .mission-toggle{font-size:26px}.mission-kiosk .mission-dots{gap:10px}.mission-kiosk .mission-dots i{width:16px;height:16px}
-.mission-kiosk .mission-done-btn{min-height:88px;font-size:32px;border-radius:20px;margin-top:16px}.mission-kiosk .mission-pill{font-size:28px;padding:18px 32px}
-.mission-kiosk .mission-card.celebrate{padding:20px}.mission-kiosk .mission-frog{font-size:80px}.mission-kiosk .mission-done-text{font-size:40px}
-.mission-teacher{width:560px;bottom:28px}.mission-teacher .mission-body{font-size:17px}
-/* 진행자 메시지: 화면 밖 옆(또는 아래) 패널 */
-.side{position:fixed;z-index:45;background:#fff;box-shadow:0 0 0 1px var(--line);display:flex;flex-direction:column}
-.side-right{top:0;right:0;bottom:0;padding:48px 16px 16px}
-.side-bottom{left:0;right:0;bottom:0;padding:10px 16px}
+.mission-body{margin:10px 0 0;font-size:16px;line-height:1.6;font-weight:700;color:#523a23;word-break:normal;line-break:strict}
+.mission-done-btn{margin-top:14px;width:100%;min-height:48px;border:0;border-radius:12px;background:var(--mint);color:#fff;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+.mission-card.celebrate{text-align:center;padding:24px 16px}.mission-frog{font-size:44px;line-height:1}.mission-done-text{margin:8px 0 0;font-size:18px;font-weight:700;color:var(--mint-d);word-break:normal}
 .chat{display:flex;flex-direction:column;min-height:0;flex:1}
 .chat h2{margin:0 0 10px;font-size:14px;color:var(--mint-d)}
 .chat-list{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
@@ -156,5 +145,11 @@ h1,h2,h3,p{margin:0 0 8px}
 .chat-list p.fresh{background:#fef7df;box-shadow:0 0 0 2px var(--mint);animation:chat-in .35s ease-out}
 .chat-list time{display:block;margin-top:2px;font-size:11px;color:var(--sub)}
 @keyframes chat-in{from{opacity:0;transform:translateY(6px)}}
-.side-bottom .chat h2{margin-bottom:6px}
 .chat-sent p{margin:4px 0;font-size:13px}.chat-sent time{color:var(--sub);margin-right:6px}
+/* 휴대폰: 화면 위에 띄우는 접이식 미션지 */
+.side-mobile{top:8px;left:8px;right:8px;bottom:auto;max-height:60vh;padding:12px;gap:10px;border-radius:18px;box-shadow:0 10px 32px rgba(25,31,40,.25)}
+.side-mobile .chat{flex:0 1 auto}.side-mobile .chat-list{max-height:24vh}
+.side-mobile .lang{margin-top:0}
+.side-fold{align-self:flex-end;border:0;background:var(--bg);border-radius:999px;padding:6px 14px;font:inherit;font-size:13px;font-weight:700;color:var(--sub-d);cursor:pointer}
+.side-tab{position:fixed;z-index:45;left:0;top:42%;display:flex;flex-direction:column;align-items:center;gap:2px;border:2px solid var(--mint);border-left:0;border-radius:0 14px 14px 0;background:#fef7df;padding:10px 6px;font:inherit;font-size:20px;line-height:1;cursor:pointer;box-shadow:0 6px 18px rgba(25,31,40,.18)}
+.side-tab span{writing-mode:vertical-rl;font-size:12px;font-weight:700;color:#523a23;letter-spacing:.1em}

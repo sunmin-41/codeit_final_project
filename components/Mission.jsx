@@ -1,6 +1,6 @@
 'use client';
 // 참가자용 미션지: 한 번에 미션 하나만 보여 주고, 마치면 다음 미션을 띄운다.
-// 화면 안(Stage)에 그려 녹화 재생에도 보이게 하되, data-tool 로 터치 지표에서는 뺀다.
+// 화면(Stage) 밖 왼쪽 패널에 그려 디자인을 가리지 않는다. 진행자 화면에도 현재 미션이 보인다.
 import { useEffect, useRef, useState } from 'react';
 import { useLang } from './Lang';
 import texts from '@/lib/texts.json';
@@ -13,7 +13,6 @@ export default function Mission({ role, mission, onNext }) {
   const t = (k, vars = {}) => Object.entries(vars).reduce((s, [n, v]) => s.replace(`{${n}}`, v), texts[lang][`mission.${k}`] || texts.ja[`mission.${k}`]);
   const { index, total, finished, complete, selfReport } = mission;
   const pos = `${index}:${finished}`;
-  const [collapsed, setCollapsed] = useState(false);
   const [notice, setNotice] = useState(null); // 'done' | 'next'
   const [retry, setRetry] = useState(0);
   const sent = useRef(null); // 이 위치에서 넘기기를 이미 요청했는지
@@ -23,7 +22,7 @@ export default function Mission({ role, mission, onNext }) {
   useEffect(() => {
     if (shown.current === pos) return undefined;
     const byMe = sent.current === shown.current;
-    shown.current = pos; setCollapsed(false);
+    shown.current = pos;
     if (byMe) { setNotice(null); return undefined; }
     setNotice('next');
     const id = setTimeout(() => setNotice(null), TRANSITION_MS);
@@ -49,12 +48,10 @@ export default function Mission({ role, mission, onNext }) {
   let body;
   if (notice) {
     body = <div className="mission-card celebrate" role="status"><div className="mission-frog" aria-hidden="true">🐸</div><p className="mission-done-text">{t(notice === 'done' ? 'completed' : 'transitionNext')}</p></div>;
-  } else if (collapsed) {
-    body = <button type="button" className="mission-pill" onClick={() => setCollapsed(false)}>🐸 {finished ? t('allDoneTitle') : label} · {t('show')}</button>;
   } else if (finished) {
     body = (
       <div className="mission-card" role="status">
-        <div className="mission-head"><span className="mission-label">🐸 {t('allDoneTitle')}</span><button type="button" className="mission-toggle" onClick={() => setCollapsed(true)}>{t('hide')}</button></div>
+        <div className="mission-head"><span className="mission-label">🐸 {t('allDoneTitle')}</span></div>
         <p className="mission-body">{t('allDoneBody')}</p>
       </div>
     );
@@ -64,12 +61,11 @@ export default function Mission({ role, mission, onNext }) {
         <div className="mission-head">
           <span className="mission-label">🐸 {label}</span>
           <span className="mission-dots" aria-hidden="true">{Array.from({ length: total }, (_, i) => <i key={i} className={i < index ? 'done' : i === index ? 'now' : ''} />)}</span>
-          <button type="button" className="mission-toggle" onClick={() => setCollapsed(true)}>{t('hide')}</button>
         </div>
         <p className="mission-body">{t(`${role}${index + 1}`)}</p>
         {selfReport && <button type="button" className="mission-done-btn" onClick={() => advance('self')}>{t('doneButton')}</button>}
       </div>
     );
   }
-  return <div className={`mission mission-${role}`} data-tool>{body}</div>;
+  return <div className="mission">{body}</div>;
 }
