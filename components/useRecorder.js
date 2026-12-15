@@ -16,8 +16,8 @@ export function useRecorder(stageRef, enabled) {
     const W = Number(stage.dataset.w);
     const scale = () => stage.getBoundingClientRect().width / W || 1;
     const screen = () => stage.querySelector('[data-screen]')?.dataset.screen || 'unknown';
-    const push = (e) => {
-      queue.current.push({ run, e: { ...e, seq: seq++, t: Date.now(), screen: screen(), lang: document.documentElement.lang } });
+    const push = ({ t0, ...e }) => { // t0: 마우스 묶음은 첫 점의 시각
+      queue.current.push({ run, e: { ...e, seq: seq++, t: t0 || Date.now(), screen: screen(), lang: document.documentElement.lang } });
       if (queue.current.length > 2000) queue.current.shift(); // 빠진 순번은 재생 화면에 표시된다
     };
     const snapshot = () => {
@@ -57,11 +57,31 @@ export function useRecorder(stageRef, enabled) {
       const sy = scroller ? scroller.scrollTop : 0;
       push({ kind: 'tap', x, y: y + sy, sy, label, hit: !!(el || pad) });
     };
+    // 마우스 움직임(데스크톱만: 터치에서는 생기지 않는다). 화면(디자인) 위에 있을 때만 25회/초 이하로 모아 250ms마다 한 묶음으로 남긴다.
+    let moves = []; let moveStart = 0; let lastMove = null; let inside = false;
+    const flushMoves = () => {
+      if (!moves.length) return;
+      push({ kind: 'move', pts: moves, t0: moveStart }); moves = [];
+    };
+    const onMove = (ev) => {
+      if (ev.pointerType !== 'mouse') return;
+      const rect = stage.getBoundingClientRect(); const k = scale();
+      const x = (ev.clientX - rect.left) / k; const y = (ev.clientY - rect.top) / k;
+      const now = Date.now();
+      const over = x >= 0 && y >= 0 && x <= W && y <= Number(stage.dataset.h);
+      if (!over) { if (inside) { flushMoves(); push({ kind: 'move', pts: [], out: true }); inside = false; } return; }
+      inside = true;
+      if (lastMove && now - lastMove.t < 40 && Math.hypot(x - lastMove.x, y - lastMove.y) < 2) return;
+      if (!moves.length) moveStart = now;
+      moves.push([now - moveStart, Math.round(x), Math.round(y)]); lastMove = { t: now, x, y };
+    };
+    const moveTimer = setInterval(flushMoves, 250);
     let scrollAt = 0;
     const onScroll = () => { if (Date.now() - scrollAt > 200) { scrollAt = Date.now(); schedule(); } else setTimeout(schedule, 250); };
     const observer = new MutationObserver(schedule);
     observer.observe(stage, { subtree: true, childList: true, attributes: true, characterData: true });
     stage.addEventListener('pointerdown', onTap, true);
+    window.addEventListener('pointermove', onMove, { passive: true });
     stage.addEventListener('input', schedule, true);
     stage.addEventListener('scroll', onScroll, true);
     const flush = async () => {
@@ -84,7 +104,8 @@ export function useRecorder(stageRef, enabled) {
     const interval = setInterval(flush, 400);
     schedule();
     return () => {
-      push({ kind: 'end' }); flush();
+      flushMoves(); push({ kind: 'end' }); flush();
+      clearInterval(moveTimer); window.removeEventListener('pointermove', onMove);
       observer.disconnect(); clearInterval(interval); clearTimeout(timer);
       stage.removeEventListener('pointerdown', onTap, true);
       stage.removeEventListener('input', schedule, true);

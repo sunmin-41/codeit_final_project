@@ -208,3 +208,19 @@ test('대리 작업: 단계 묶음·장치 시뮬레이션·역할 제한', asyn
   // 모든 묶음의 작업이 정의돼 있음
   for (const groups of Object.values(PROXY_GROUPS)) for (const g of groups) for (const id of g.items) assert.ok(PROXY_ITEMS[id], id);
 });
+
+test('화면 기록: 마우스 묶음은 점만 정리해 저장', async () => {
+  const st = await temp();
+  const { id } = await st.create('P1');
+  await st.consent(await st.get(id), true);
+  const n = await st.record(await st.get(id), 'r', [
+    { seq: 0, t: 10, kind: 'move', screen: 'g-home', pts: [[0, 10.4, 20.6], [40, 12, 22], ['x', 1, 2], [20000, 1, 1]] },
+    { seq: 1, t: 20, kind: 'move', screen: 'g-home', pts: [] }, // 빈 묶음은 버림
+    { seq: 2, t: 30, kind: 'move', screen: 'g-home', pts: [], out: true },
+  ]);
+  assert.equal(n, 2);
+  const rec = await st.recording(id);
+  assert.deepEqual(rec[0].pts, [[0, 10, 21], [40, 12, 22]]);
+  assert.equal(rec[1].out, true);
+  assert.ok(analyze(rec)); // 지표 계산이 깨지지 않음
+});

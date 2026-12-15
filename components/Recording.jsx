@@ -8,6 +8,34 @@ const SIZE = { guardian: [402, 874], kiosk: [1080, 1920], teacher: [1210, 834] }
 const viewWidth = (role) => ({ guardian: 360, kiosk: 400, teacher: 760 }[role]);
 const clock = (ms) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
 
+const TRAIL_MS = 1500; // 커서 뒤에 남기는 경로 길이
+
+// 마우스 묶음을 시간순 점으로 편다. out 은 커서가 화면 밖으로 나간 때.
+function mousePoints(events) {
+  const pts = [];
+  for (const e of events) {
+    if (e.kind !== 'move') continue;
+    if (e.out) pts.push({ t: e.t, out: true });
+    else for (const [d, x, y] of e.pts) pts.push({ t: e.t + d, x, y });
+  }
+  return pts.sort((a, b) => a.t - b.t);
+}
+
+function Cursor({ points, now, k }) {
+  let i = points.length - 1;
+  while (i >= 0 && points[i].t > now) i -= 1;
+  if (i < 0 || points[i].out) return null;
+  const trail = [];
+  for (let j = i; j >= 0 && now - points[j].t <= TRAIL_MS && !points[j].out; j -= 1) trail.unshift(points[j]);
+  const { x, y } = points[i];
+  return (
+    <svg className="cursor-layer" aria-hidden="true">
+      {trail.length > 1 && <polyline points={trail.map((p) => `${p.x * k},${p.y * k}`).join(' ')} />}
+      <path transform={`translate(${x * k} ${y * k})`} d="M0 0 L0 17 L4.5 13 L7.5 20 L10.5 18.6 L7.6 12 L13 12 Z" />
+    </svg>
+  );
+}
+
 export function Player({ events, role, marks, live, connected }) {
   const { L } = useLang();
   const [w, h] = SIZE[role];
@@ -15,12 +43,14 @@ export function Player({ events, role, marks, live, connected }) {
   const [pos, setPos] = useState(0); const [playing, setPlaying] = useState(false); const [speed, setSpeed] = useState(1);
   useEffect(() => {
     if (!playing) return undefined;
-    const id = setInterval(() => setPos((p) => { const n = Math.min(end - start, p + 100 * speed); if (n >= end - start) setPlaying(false); return n; }), 100);
+    const id = setInterval(() => setPos((p) => { const n = Math.min(end - start, p + 50 * speed); if (n >= end - start) setPlaying(false); return n; }), 50); // 커서가 부드럽게 보이게 50ms
     return () => clearInterval(id);
   }, [playing, speed, start, end]);
   const now = live ? end : start + pos;
   let snap = null; for (const e of events) { if (e.t > now) break; if (e.kind === 'snap') snap = e; }
   const taps = events.filter((e) => e.kind === 'tap' && e.t <= now && now - e.t < 1200);
+  const mouse = useMemo(() => mousePoints(events), [events]);
+  const hasMouse = mouse.length > 0;
   const missing = gaps(events);
   if (!snap) return <p className="muted">{L('記録がありません', '기록이 없어요')}</p>;
   return (
@@ -35,9 +65,13 @@ export function Player({ events, role, marks, live, connected }) {
         </div>
       )}
       {!live && <div className="chips">{marks.filter((m) => m.t >= start && m.t <= end).map((m) => <button key={m.id} onClick={() => setPos(m.t - start)}>{clock(m.t - start)} {m.label}</button>)}</div>}
+      {hasMouse && <p className="muted">🖱 {L('マウスの動きを表示中（デスクトップ参加）', '마우스 움직임 표시 중 (데스크톱 참가)')}</p>}
       {missing.length > 0 && <p className="error">{L('記録が抜けた区間', '기록이 빠진 구간')}: {missing.length}</p>}
       <Frame html={snap.html} w={w} h={h} width={viewWidth(role)}>
-        {(k) => taps.map((tp) => <i key={`${tp.run}-${tp.seq}`} className="tapdot" style={{ left: tp.x * k, top: (tp.y - tp.sy) * k }} />)}
+        {(k) => <>
+          {taps.map((tp) => <i key={`${tp.run}-${tp.seq}`} className="tapdot" style={{ left: tp.x * k, top: (tp.y - tp.sy) * k }} />)}
+          {hasMouse && <Cursor points={mouse} now={live ? mouse.at(-1).t : now} k={k} />}
+        </>}
       </Frame>
     </div>
   );
