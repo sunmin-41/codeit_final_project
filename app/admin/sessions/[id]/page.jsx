@@ -13,7 +13,8 @@ export default function SessionPage({ params }) {
   const [data, setData] = useState(null); const [events, setEvents] = useState([]);
   const [tab, setTab] = useState('live'); const [task, setTask] = useState('');
   const [hint, setHint] = useState(''); const [link, setLink] = useState(''); const [message, setMessage] = useState('');
-  const [score, setScore] = useState({ outcome: 'independent', safety: '', understanding: '', note: '' });
+  const blank = { outcome: 'independent', safety: '', understanding: '', note: '' };
+  const [score, setScore] = useState(blank); const [scoreTask, setScoreTask] = useState('');
   const busy = useRef(false); const again = useRef(false); const cursor = useRef(0);
   const pull = useCallback(async () => {
     for (let more = true; more;) {
@@ -41,6 +42,7 @@ export default function SessionPage({ params }) {
   if (!data) return <main className="admin">…</main>;
   const s = data.session;
   const viewTask = task || s.task;
+  const m = s.state.mission;
   const recorded = events.filter((e) => e.task === viewTask);
   const send = async (body) => {
     try { const r = await api(`/api/admin/sessions/${id}`, { method: 'POST', data: body }); setMessage(''); if (r.path) setLink(location.origin + r.path); }
@@ -68,12 +70,18 @@ export default function SessionPage({ params }) {
         </div>
         <aside>
           <section className="card"><h3>{L('テスト用の番号（参加者に伝える）', '테스트용 번호 (참가자에게 알려주기)')}</h3><p>PIN <b>{s.secrets.pin}</b> · CODE <b>{s.secrets.code}</b></p></section>
-          <section className="card"><h3>{L('課題の進行', '과업 진행')}</h3>
-            <p className="hint">{L('参加者に口頭で伝える', '참가자에게 말로 전달')}<br /><b>{texts.ja[`mission.${s.role}${TASKS[s.role].indexOf(s.task) + 1}`]}</b>{lang === 'ko' && <><br />{texts.ko[`mission.${s.role}${TASKS[s.role].indexOf(s.task) + 1}`]}</>}</p>
+          <section className="card"><h3>{L('課題の進行', '과업 진행')} · {m.finished ? texts[lang]['mission.adminFinished'] : `${L('ミッション', '미션')} ${m.index + 1} / ${m.total}`}</h3>
+            <p className="muted">{m.finished ? '' : m.complete ? L('完了を確認。参加者画面で次へ進みます', '완료 확인됨. 참가자 화면이 다음으로 넘어갑니다') : m.selfReport ? L('参加者が「確認できました」を押すと次へ', '참가자가 \'확인했어요\'를 누르면 다음으로') : s.task === 'P3' ? L('代理操作で引き渡しを完了すると、参加者に「確認できました」が表示されます', '대행으로 인계를 완료하면 참가자에게 \'확인했어요\' 버튼이 나타납니다') : s.task === 'A4' ? L('未登録画面で職員を呼ぶか「確認できました」で次へ', '미등록 화면에서 직원 호출 또는 \'확인했어요\'로 다음으로') : L('完了すると参加者画面で自動的に次へ', '완료하면 참가자 화면이 자동으로 다음으로')}</p>
+            <p className="hint">{L('参加者の画面に表示中のミッション', '참가자 화면에 표시 중인 미션')}<br /><b>{texts.ja[`mission.${s.role}${TASKS[s.role].indexOf(s.task) + 1}`]}</b>{lang === 'ko' && <><br />{texts.ko[`mission.${s.role}${TASKS[s.role].indexOf(s.task) + 1}`]}</>}</p>
             <div className="chips">{TASKS[s.role].map((x) => <button key={x} className={s.task === x ? 'on' : ''} onClick={() => { if (confirm(L(`${x}を開始しますか？状態は初期化されます`, `${x} 과업을 시작할까요? 화면 상태가 초기화됩니다`))) { setTask(''); send({ op: 'task', task: x }); } }}>{x}</button>)}</div>
             <label className="field"><span>{L('結果', '결과')}</span><select value={score.outcome} onChange={(e) => setScore({ ...score, outcome: e.target.value })}><option value="independent">{L('自力で成功', '독립 성공')}</option><option value="assisted">{L('ヒントで成功', '도움 성공')}</option><option value="failed">{L('失敗', '실패')}</option></select></label>
             {[['safety', L('安全（遮断・記録の一致）', '안전(차단·기록 일치)')], ['understanding', L('利用者の理解', '사용자 이해')], ['note', L('詰まった点・発言', '막힌 지점·발언')]].map(([k, t]) => <label className="field" key={k}><span>{t}</span><input value={score[k]} onChange={(e) => setScore({ ...score, [k]: e.target.value })} /></label>)}
-            <button className="btn sm" disabled={!s.running} onClick={() => send({ op: 'finish', score })}>{L('課題終了', '과업 종료')}</button>
+            <label className="field"><span>{L('記録する課題', '기록할 과업')}</span><select value={scoreTask || s.task} onChange={(e) => setScoreTask(e.target.value)}>{TASKS[s.role].map((x) => <option key={x}>{x}</option>)}</select></label>
+            <div className="chips">
+              <button onClick={() => { send({ op: 'score', task: scoreTask || s.task, score }); setScore(blank); }}>{L('結果を記録', '결과 기록')}</button>
+              <button disabled={m.finished} onClick={() => { send({ op: 'next', score }); setScore(blank); setScoreTask(''); }}>{L('記録して次のミッションへ', '기록하고 다음 미션으로')}</button>
+              <button className="red" disabled={m.finished} onClick={() => { if (confirm(texts[lang]['mission.adminFailConfirm'])) { send({ op: 'next', score: { ...score, outcome: 'failed' } }); setScore(blank); setScoreTask(''); } }}>{texts[lang]['mission.adminFailNext']}</button>
+            </div>
             <div className="controls"><input value={hint} onChange={(e) => setHint(e.target.value)} placeholder={L('ヒント内容', '힌트 내용')} /><button className="btn sm ghost" onClick={() => { send({ op: 'hint', text: hint }); setHint(''); }}>{L('ヒント記録', '힌트 기록')}</button></div>
           </section>
           <section className="card"><h3>{L('代理操作', '다른 역할 대행')}</h3><div className="chips">{proxy.map((t) => <button key={t} onClick={() => send({ op: 'proxy', type: t })}>{t}</button>)}</div>{message && <p className="error">{message}</p>}</section>

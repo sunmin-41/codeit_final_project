@@ -7,6 +7,7 @@ import { useRecorder } from '@/components/useRecorder';
 import GuardianApp from '@/components/GuardianApp';
 import KioskApp from '@/components/KioskApp';
 import TeacherApp from '@/components/TeacherApp';
+import Mission from '@/components/Mission';
 
 const ROLES = { guardian: [GuardianApp, 402, 874], kiosk: [KioskApp, 1080, 1920], teacher: [TeacherApp, 1210, 834] };
 
@@ -37,10 +38,16 @@ export default function ParticipantPage() {
     try { await api('/api/me/action', { method: 'POST', data: { type, payload } }); await load(); return true; }
     catch (e) { setToast(L('この操作はできませんでした', '이 동작은 할 수 없어요') + ` (${e.code})`); setTimeout(() => setToast(''), 3000); await load(); return false; }
   };
+  // 미션 넘기기는 실패해도 알림을 띄우지 않는다(진행자가 넘길 수 있고, 카드가 다시 시도한다).
+  const next = async (via) => {
+    try { await api('/api/me/action', { method: 'POST', data: { type: 'mission_next', payload: { via } } }); await load(); return true; }
+    catch { await load(); return false; }
+  };
   return (
     <>
       <Stage ref={stage} w={w} h={h}>
         <App key={me.task} state={me.state} act={act} />
+        <Mission role={me.role} mission={me.state.mission} onNext={next} />
         {toast && <div className="toast" role="alert">{toast}</div>}
       </Stage>
       {/* 키오스크 언어는 메인 화면의 국기 버튼으로만 바꾼다 */}

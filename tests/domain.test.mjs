@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createState, apply, validateAgent, TASKS, ACTION_ROLE } from '../lib/domain.js';
+import { createState, apply, validateAgent, TASKS, ACTION_ROLE, missionComplete, nextTask } from '../lib/domain.js';
 import { openStore, RETENTION_MS } from '../lib/store.js';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -79,4 +79,41 @@ test('지표와 CSV', () => {
   assert.equal(m.backtracks, 1);
   assert.deepEqual(gaps([tap(0, 0), tap(2, 1)]), [{ run: 'r', from: 1, to: 1 }]);
   assert.match(toCsv(['a'], [['=1+1']]), /'=1\+1/);
+});
+
+test('미션: 상태로 완료 판정, 확인 미션은 참가자 신고', () => {
+  const reg = { name: '中村 莉子', kana: 'なかむら りこ', relation: '叔母', phone: '070-1234-5678', birthDate: '2000-01-01', occupation: '会社員', photo: 'ok' };
+  assert.equal(missionComplete(createState('P1')), false);
+  assert.equal(missionComplete(run(createState('P1'), ['register_agent', reg])), true);
+  assert.equal(missionComplete(run(createState('P2'), ['change_assignment', { agentId: 'self' }])), false); // 이모가 아니면 미완료
+  assert.equal(missionComplete(run(createState('P2'), ['change_assignment', { agentId: 'agent-aunt' }])), true);
+  assert.equal(missionComplete(run(createState('A1'), ...arrive, ['kiosk_qr'])), true);
+  assert.equal(missionComplete(run(createState('A3'), ...arrive)), false);
+  assert.equal(missionComplete(run(createState('A3'), ...arrive, ['staff_call'])), true);
+  assert.equal(missionComplete(run(createState('T1'), ['start_prep'], ['handover'])), true);
+  assert.equal(missionComplete(run(createState('T2'), ['staff_answer', { message: 'x' }])), true);
+  assert.deepEqual([nextTask('P1'), nextTask('P4'), nextTask('T3')], ['P2', null, null]);
+});
+
+test('미션 넘기기: 미완료는 거부, 한 번에 한 칸, 마지막은 종료', async () => {
+  const st = await temp();
+  const { id } = await st.create('T2');
+  await assert.rejects(st.advance(await st.get(id), 'participant', 'auto'), { code: 'mission_incomplete' });
+  await st.action(await st.get(id), 'participant', 'staff_answer', { message: 'x' });
+  const s = await st.get(id);
+  assert.equal(await st.advance(s, 'participant', 'auto'), 'T3');
+  await assert.rejects(st.advance(s, 'participant', 'auto'), Error); // 같은 상태로 두 번 넘기지 못함
+  assert.equal((await st.get(id)).task, 'T3');
+  assert.equal(await st.advance(await st.get(id), 'admin', 'admin_failed', { outcome: 'failed' }), null);
+  const done = await st.get(id);
+  assert.equal(done.state.finished, true);
+  await assert.rejects(st.advance(done, 'admin', 'admin'), { code: 'already_finished' });
+  let p = await st.get((await st.create('P3')).id);
+  await assert.rejects(st.advance(p, 'participant', 'self'), { code: 'mission_incomplete' }); // 인계 전에는 확인할 게 없음
+  await st.action(p, 'admin', 'start_prep', {}); await st.action(await st.get(p.id), 'admin', 'handover', {});
+  p = await st.get(p.id);
+  await assert.rejects(st.advance(p, 'participant', 'auto'), { code: 'mission_incomplete' });
+  assert.equal(await st.advance(p, 'participant', 'self'), 'P4'); // 확인 미션은 '확인했어요'
+  await st.score(await st.get(p.id), 'P3', { outcome: 'assisted' });
+  assert.ok((await st.events(p.id)).some((e) => e.type === 'task_score' && e.task === 'P3'));
 });
