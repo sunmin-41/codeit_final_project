@@ -15,6 +15,7 @@ const MONTH = [
 
 export default function GuardianHistory({ state, L, lang, first, onScreen }) {
   const [mode, setMode] = useState('day'); // day(S034) / week(S048) / month(S045)
+  const [mon, setMon] = useState(12); // 월별에서 고른 달
   const [menu, setMenu] = useState(false); // 基準 메뉴(S036)
   const [openA, setOpenA] = useState(false); // 등원 흐름 펼침 (KR 4449:17963)
   const [openP, setOpenP] = useState(false); // 하원 흐름 펼침
@@ -181,7 +182,7 @@ export default function GuardianHistory({ state, L, lang, first, onScreen }) {
   const MODE = { day: L('日別', '일별'), week: L('週別', '주별'), month: L('月別', '월별') };
   const calHead = (
     <div className="hy-mrow">
-      <div><img src={`${G}arrow-left.svg`} alt="" /><b>{L('2026年12月', '2026년 12월')}</b><img src={`${G}arrow-right.svg`} alt="" /></div>
+      <div><img src={`${G}arrow-left.svg`} alt="" /><b>{L(`2026年${mode === 'month' ? mon : 12}月`, `2026년 ${mode === 'month' ? mon : 12}월`)}</b><img src={`${G}arrow-right.svg`} alt="" /></div>
       <button onClick={() => setMenu(true)}>{MODE[mode]}<img src={`${G}hy-ddchev.svg`} alt="" /></button>
     </div>
   );
@@ -193,7 +194,7 @@ export default function GuardianHistory({ state, L, lang, first, onScreen }) {
       <div className="gs-grid">
         {calHead}
         {mode === 'month'
-          ? <div className="gy-months hy-months">{(calOpen ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] : [7, 8, 9, 10, 11, 12]).map((m) => <span key={m} className={m === 12 ? 'sel' : ''}>{m === 12 && <img src={`${G}cal-frog34.svg`} alt="" />}<em>{L(`${m}月`, `${m}월`)}</em></span>)}</div>
+          ? <div className={`gy-months hy-months ${calOpen ? 'all' : ''}`}>{(calOpen ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] : [7, 8, 9, 10, 11, 12]).map((m) => <span key={m} role="button" className={m === mon ? 'sel' : ''} onClick={() => setMon(m)}>{m === mon && <img src={`${G}cal-frog34.svg`} alt="" />}<em>{L(`${m}月`, `${m}월`)}</em></span>)}</div>
           : <>
             <div className="gs-week">{week.map((x) => <span key={x}>{x}</span>)}</div>
             {(calOpen ? MONTH : [WEEK_ROW]).map((r, ri) => (
@@ -209,6 +210,16 @@ export default function GuardianHistory({ state, L, lang, first, onScreen }) {
       <img className="gs-more" src={`${G}${calOpen ? 'cal-chev-up' : 'cal-chev'}.svg`} alt="" onClick={toggleCal} />
     </section>
   );
+  // 월별 요약: 12월은 Figma 값(출석 3·결석 1·남은 평일 19), 지난달은 평일 수로 만든 예시 기록
+  const md = (() => {
+    const WDN = L('日月火水木金土', '일월화수목금토');
+    const wk = []; for (let dd = 1; dd <= new Date(2026, mon, 0).getDate(); dd++) { const w = new Date(2026, mon - 1, dd).getDay(); if (w > 0 && w < 6) wk.push([dd, w]); }
+    if (mon === 12) return { att: 3, abs: 1, rest: wk.length - 4, ext: 2, rec: [] };
+    const abs = mon % 3; const ext = (mon * 5) % 4;
+    const last = wk.slice(-4).reverse();
+    const rec = last.map(([dd, w], i) => [String(dd), L(`${WDN[w]}曜日`, `${WDN[w]}요일`), i === 1 && abs ? null : '08:05 ~ 16:30', i === 0 && ext > 0]);
+    return { att: wk.length - abs, abs, rest: 0, ext, rec };
+  })();
   const WEEK5 = [['月', '월', '30', true], ['火', '화', '1', false], ['水', '수', '2', true], ['木', '목', '3', false], ['金', '금', '4', true]];
   const periodSum = mode === 'week' ? (
     <section className="hy-card hy-psum">
@@ -217,12 +228,12 @@ export default function GuardianHistory({ state, L, lang, first, onScreen }) {
     </section>
   ) : (
     <section className="hy-card hy-psum">
-      <div className="hy-psum-t"><small>{L('12月の出欠', '12월 출결')}</small><h3><em>{L('3日', '3일')}</em>{L('出席しました', '출석 했어요')}</h3></div>
-      <div className="hy-bar"><i className="ok" /><i className="no" /></div>
-      <div className="hy-blg"><span><i className="ok" />{L("出席", "출석")} <b>{L('3日', '3일')}</b></span><span><i className="no" />{L("欠席", "결석")} <b>{L('1日', '1일')}</b></span><span><i />{L('残りの平日', '남은 평일')} <b>{L('19日', '19일')}</b></span></div>
+      <div className="hy-psum-t"><small>{L(`${mon}月の出欠`, `${mon}월 출결`)}</small><h3><em>{L(`${md.att}日`, `${md.att}일`)}</em>{L('出席しました', '출석 했어요')}</h3></div>
+      <div className="hy-bar"><i className="ok" style={{ flex: md.att }} />{md.abs > 0 && <i className="no" style={{ flex: md.abs }} />}{md.rest > 0 && <i className="rest" style={{ flex: md.rest }} />}</div>
+      <div className="hy-blg"><span><i className="ok" />{L('出席', '출석')} <b>{L(`${md.att}日`, `${md.att}일`)}</b></span><span><i className="no" />{L('欠席', '결석')} <b>{L(`${md.abs}日`, `${md.abs}일`)}</b></span>{md.rest > 0 && <span><i className="rest" />{L('残りの平日', '남은 평일')} <b>{L(`${md.rest}日`, `${md.rest}일`)}</b></span>}</div>
     </section>
   );
-  const REC = [
+  const REC = mode === 'month' && mon !== 12 ? md.rec : [
     ['4', L('金曜日', '금요일'), '08:05 ~ 16:30', true],
     ['3', L('木曜日', '목요일'), '08:05 ~ 16:30', false],
     ['2', L('水曜日', '수요일'), '08:05 ~ 16:30', true],
@@ -230,20 +241,20 @@ export default function GuardianHistory({ state, L, lang, first, onScreen }) {
   ];
   const recList = (
     <div className="hy-list">{REC.map(([d, wd, t, ag]) => (
-      <div key={d} className="hy-item" onClick={() => setDetail('rec')} role="button">
+      <div key={d} className={`hy-item ${t ? '' : 'off'}`} onClick={t ? () => setDetail('rec') : undefined} role={t ? 'button' : undefined}>
         <div className="d"><b>{d}</b><small>{wd}</small></div>
         <img className="fr" src={`${G}${t ? 'hy-frog' : 'hy-frog-red'}.svg`} alt="" />
         <div className="m"><b>{t || L('欠席', '결석')}</b>{ag && <em>{L('代理人変更', '대리인 변경')}</em>}</div>
         <div className="r">{ag ? <><b>{L('+250円', '+250엔')}</b><small>{L('延長保育料', '연장보육료')}</small></> : !t && <span>{L('病院', '병원')}</span>}</div>
-        <img className="ch" src={`${G}row-chev.svg`} alt="" />
+        {t ? <img className="ch" src={`${G}row-chev.svg`} alt="" /> : <i className="ch" />}
       </div>
     ))}</div>
   );
   const monthExt = (
     <div className="hy-ext">
-      <b className="amt">{L('500円', '500엔')}</b>
+      <b className="amt">{L(`${md.ext * 250}円`, `${md.ext * 250}엔`)}</b>
       <div className="hy-ext-rows">
-        <div><span>{L('延長回数', '연장 횟수')}</span><b>{L('2回', '2회')}</b></div>
+        <div><span>{L('延長回数', '연장 횟수')}</span><b>{L(`${md.ext}回`, `${md.ext}회`)}</b></div>
         <div><span>{L('料金', '요금')}</span><b>{L('30分ごとに250円', '30분당 250엔')}</b></div>
         <div><span>{L('請求', '청구')}</span><b>{L('翌月の保育料と一緒に', '다음 달 보육료와 함께')}</b></div>
       </div>

@@ -429,7 +429,7 @@ h1,h2,h3,p{margin:0 0 8px}
 .gy-rows span{font-weight:500;color:#8b95a1}.gy-rows b{display:flex;align-items:center;font-weight:700;color:#191f28}
 .gy-rows img{width:24px;height:24px}.gy-rows img.up{transform:rotate(180deg)}.gy-rows .fl{cursor:pointer}
 .gy-line{margin-top:8px}.gy-line time{text-align:left}
-.gy-tabs{display:flex;height:45px;box-sizing:border-box;padding:0 20px;border-bottom:1px solid #e5e8eb;background:#f6f9fb}
+.gy-tabs{display:flex;height:45px;box-sizing:border-box;padding:0 20px;border-bottom:1px solid #e5e8eb;background:#fff}
 .gy-tabs button{position:relative;height:44px;padding:12px 8px 8px;border:0;background:none;font-family:inherit;font-size:16px;font-weight:500;line-height:1.5;color:#6b7684;white-space:nowrap}
 .gy-tabs button.on{font-weight:700;color:#12b886}.gy-tabs button.on::after{content:'';position:absolute;left:0;top:42px;width:100%;height:2px;border-radius:100px 100px 0 0;background:#12b886}
 .gy-pane{display:flex;flex-direction:column;gap:16px;padding:20px 20px 60px;background:#fff}
@@ -733,3 +733,11 @@ h1,h2,h3,p{margin:0 0 8px}
 .gal .gal-warn p{display:flex;flex-direction:column;gap:4px;white-space:normal;font-size:14px;line-height:1.5}.gal .gal-warn p b{font-weight:700;color:#191f28}.gal-warn p span{font-weight:500;color:#4e5968}
 .gal-list{flex:none;border-radius:16px;padding:24px 20px}
 .gal-list .gal-row p em{background:#fbeae9;color:#e35c57}
+
+/* 출결관리 월별: 펼치면 8칸 격자(1~8 / 9~12 같은 간격), 막대에 남은 평일 */
+.hy .gy-months.all{display:grid;grid-template-columns:repeat(8,40px);justify-content:space-between;row-gap:8px}
+.hy-months span{cursor:pointer}
+.hy-bar i.ok,.hy-bar i.no,.hy-bar i.rest{width:auto;min-width:6px}
+.hy-bar i.ok{background:#12b886}.hy-bar i.rest{background:#e5e8eb}
+.hy-blg i.rest{background:#d1d6db}
+.hy-item.off{cursor:default}.hy-item i.ch{display:block}
