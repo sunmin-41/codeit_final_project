@@ -67,7 +67,7 @@ export default function GuardianSchedule({ state, act, L, lang, first, seg, setS
   const usual = USUAL[seg];
   const baseTime = b.time ?? usual; // 적용된 시각, 없으면 평소 시각
   const time = d.time ?? baseTime;
-  const changed = absent || d.escort !== undefined && d.escort !== cur || d.time !== undefined && d.time !== baseTime || !!d.msg && d.msg !== b.msg || (seg === 'arrival' && !!health);
+  const changed = absent || d.escort !== undefined || d.time !== undefined && d.time !== baseTime || !!d.msg && d.msg !== b.msg || (seg === 'arrival' && !!health);
   const set = (patch) => setDraft((x) => ({ ...x, [seg]: { ...x[seg], ...patch } }));
 
   const screen = hp ? 'g-health' : confirm ? 'g-change-confirm' : open === 'escort' ? 'g-change-sheet' : open === 'time' ? 'g-time-sheet' : open === 'msg' ? 'g-msg-sheet' : `g-schedule-${seg}${calOpen ? '-cal' : ''}`;
@@ -321,7 +321,7 @@ export default function GuardianSchedule({ state, act, L, lang, first, seg, setS
                   : <div><img className="ic2" src={`${G}m-ic2.svg`} alt="" /><span><b>{L('朝に健康情報の入力が必要です', '아침에 건강 정보를 꼭 입력해야 해요')}</b><small>{L(`入力がないと${person.relation}が送ることはできません`, `입력하지 않으면 ${ga(person.relation)} 데려다줄 수 없어요`)}</small></span></div>}
               </div>}
               <button className="gmodal-cta" onClick={async () => {
-                const escortChanged = seg === 'pickup' && d.escort !== undefined && d.escort !== cur;
+                const escortChanged = seg === 'pickup' && d.escort !== undefined; // 같은 사람을 다시 골라도 담당 확정으로 보낸다
                 // 고른 날짜 모두에 일괄 적용. 오늘(3일)이 들어 있으면 실제 대리인 지정도 바꾼다
                 if (escortChanged && sel.includes('3') && !(await act('change_assignment', { agentId: d.escort }))) return;
                 const next = { ...saved };

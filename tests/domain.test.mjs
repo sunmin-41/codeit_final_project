@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createState, apply, validateAgent, TASKS, ACTION_ROLE, missionComplete, nextTask, defaultFaults, setFault, CODE_LIMIT_SEC } from '../lib/domain.js';
+import { createState, apply, validateAgent, TASKS, ACTION_ROLE, missionComplete, nextTask, defaultFaults, setFault, CODE_LIMIT_SEC, carryOver } from '../lib/domain.js';
 import { openStore, RETENTION_MS } from '../lib/store.js';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -91,6 +91,14 @@ test('미션 완료 조건: 상태·화면으로 판정', () => {
   assert.equal(missionComplete(run(createState('P1'), ['register_agent', reg])), true);
   assert.equal(missionComplete(run(createState('P2'), ['change_assignment', { agentId: 'self' }])), false); // 이모가 아니면 미완료
   assert.equal(missionComplete(run(createState('P2'), ['change_assignment', { agentId: 'agent-aunt' }])), true);
+  assert.equal(missionComplete(run(createState('P2'), ['change_assignment', { agentId: 'agent-grandma' }])), true); // 이미 담당인 伯母 やの あおい를 다시 골라도
+  assert.equal(missionComplete(run(createState('P2'), ['change_assignment', { agentId: 'guardian-papa' }])), false);
+  // 미션 1에서 등록한 이모가 미션 2로 이어지고, 그 사람을 골라도 완료
+  const p1 = run(createState('P1'), ['register_agent', reg]);
+  const p2 = carryOver(p1, createState('P2'));
+  const newbie = p2.agents.find((a) => a.registered);
+  assert.equal(newbie.name, '中村 莉子');
+  assert.equal(missionComplete(run(p2, ['change_assignment', { agentId: newbie.id }])), true);
   // P3: 인계 완료 뒤 홈을 3초 이상 봐야 함
   const p3 = run(createState('P3'), ['start_prep'], ['handover']);
   const done = Date.parse(p3.handover.doneAt);
