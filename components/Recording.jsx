@@ -47,7 +47,9 @@ export function Player({ events, role, marks, live, connected }) {
     return () => clearInterval(id);
   }, [playing, speed, start, end]);
   const now = live ? end : start + pos;
+  // 마우스 기록(데스크톱 참가)은 첫 화면 기록보다 먼저 올 수 있다: 그 사이에는 첫 화면을 보여 준다
   let snap = null; for (const e of events) { if (e.t > now) break; if (e.kind === 'snap') snap = e; }
+  if (!snap) snap = events.find((e) => e.kind === 'snap') || null;
   const taps = events.filter((e) => e.kind === 'tap' && e.t <= now && now - e.t < 1200);
   const mouse = useMemo(() => mousePoints(events), [events]);
   const hasMouse = mouse.length > 0;
