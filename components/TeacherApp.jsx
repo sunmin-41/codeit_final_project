@@ -91,7 +91,7 @@ export default function TeacherApp({ state, act }) {
   useEffect(() => () => clearTimeout(toastT.current), []);
   // 전화: 거는 중 → 2.5초 뒤 연결 → 시간이 흐름
   useEffect(() => {
-    if (modal === 'calling') { const t = setTimeout(() => { setSecs(0); setModal('incall'); }, 2500); return () => clearTimeout(t); }
+    if (modal === 'calling') { const t = setTimeout(() => { setSecs(0); setModal('incall'); act('call_guardian', { to: callee }); }, 2500); return () => clearTimeout(t); }
     if (modal === 'incall') { const t = setInterval(() => setSecs((s) => s + 1), 1000); return () => clearInterval(t); }
     if (modal === 'staff') { const t = setInterval(() => setStaffSecs((s) => s + 1), 1000); return () => clearInterval(t); }
     return undefined;
@@ -109,6 +109,7 @@ export default function TeacherApp({ state, act }) {
 
   const sendKiosk = async (m) => {
     if (callOn) await act('staff_answer', { message: m[0] });
+    else await act('gate_message', { message: m[0] }); // 미션 1: 정문 대응
   };
   const openGate = async () => {
     await act('open_gate');
@@ -203,16 +204,12 @@ export default function TeacherApp({ state, act }) {
               {callOn && (
                 <li className="go" onClick={() => { setStaffSecs(12); setModal('staff'); }}><span className="tb-uq"><img src={`${T}user-q.svg`} alt="" /></span><span><b>{L('正門 · ', '정문 · ')}<em className="red">{L('職員呼び出し', '직원 호출')}</em></b><small>{L('未登録の来訪者 · たった今', '미등록 방문자 · 방금')}</small></span><strong className="red">{L('応答する', '응답하기')}</strong><img src={`${T}arrow-r.svg`} alt="" /></li>
               )}
-              <li><img src={`${T}todo-0.png`} alt="" /><span><b>{L('伊藤 悠真 · ', '이토 유마 · ')}<em className="red">{L('12分遅れ', '12분 지연')}</em></b><small>{L('祖母（代理人）· 16:20', '할머니 (대리인) · 16:20')}</small></span><strong>{L('要確認', '확인 필요')}</strong><img src={`${T}arrow-r.svg`} alt="" /></li>
-              <li><img src={`${T}todo-1.png`} alt="" /><span><b>{L('鈴木 花 · 準備中', '스즈키 하나 · 준비 중')}</b><small>{L('父 · 0:42', '아빠 · 0:42')}</small></span><strong className="grn">{L('引き渡し完了', '인계 완료')}</strong><img src={`${T}arrow-r.svg`} alt="" /></li>
+              <li><img src={`${T}kid-0.png`} alt="" /><span><b>{L('伊藤 悠真 · ', '이토 유마 · ')}<em className="red">{L('12分遅れ', '12분 지연')}</em></b><small>{L('祖母（代理人）· 16:20', '할머니 (대리인) · 16:20')}</small></span><strong>{L('要確認', '확인 필요')}</strong><img src={`${T}arrow-r.svg`} alt="" /></li>
+              <li><img src={`${T}kid-1.png`} alt="" /><span><b>{L('鈴木 花 · 準備中', '스즈키 하나 · 준비 중')}</b><small>{L('父 · 0:42', '아빠 · 0:42')}</small></span><strong className="grn">{L('引き渡し完了', '인계 완료')}</strong><img src={`${T}arrow-r.svg`} alt="" /></li>
               {at && (
-                <li className="go" onClick={openDetail}><img src={`${T}todo-2.png`} alt="" /><span><b>{h.state === 'prep' ? L('佐藤 はると · 準備中', '사토 하루토 · 준비 중') : L('佐藤 はると · 正門に到着', '사토 하루토 · 정문 도착')}</b><small>{L(`${N(R.ob)}（代理人）· 2分前`, `${N(R.ob)} (대리인) · 2분 전`)}</small></span><strong className="grn">{h.state === 'prep' ? L('引き渡し完了', '인계 완료') : L('降園準備を開始', '하원 준비 시작')}</strong><img src={`${T}arrow-r.svg`} alt="" /></li>
+                <li className="go" onClick={openDetail}><img src={`${T}kid-2.png`} alt="" /><span><b>{h.state === 'prep' ? L('佐藤 はると · 準備中', '사토 하루토 · 준비 중') : L('佐藤 はると · 正門に到着', '사토 하루토 · 정문 도착')}</b><small>{L(`${N(R.ob)}（代理人）· 2分前`, `${N(R.ob)} (대리인) · 2분 전`)}</small></span><strong className="grn">{h.state === 'prep' ? L('引き渡し完了', '인계 완료') : L('降園準備を開始', '하원 준비 시작')}</strong><img src={`${T}arrow-r.svg`} alt="" /></li>
               )}
             </ul>
-          </div>
-          <div className="tb-plan">
-            <h4>{L('このあとの予定', '미리알아둘 것')} <em>1</em></h4>
-            <div><img src={`${T}kid-5.png`} alt="" /><p><b>{L('17:30 · 木村 玲', '17:30 · 기무라 레이')}</b><span>{L('初めての代理人（シッター）', '첫 대리인 (시터)')}</span><small>{L('正門に来たら「今やること」に表示されます', "정문에 오면 '지금 할 일'로 올라 와요")}</small></p></div>
           </div>
         </section>
       </div>
@@ -302,16 +299,10 @@ export default function TeacherApp({ state, act }) {
   );
 
   // ── 아이 상세 ──
-  // 같은 이름 아이가 있으면(T3) 화면의 아이(토끼반·사진의 아이)로 확인해 둔다 — Figma에 따로 확인 화면이 없음
-  const ensureChild = async () => {
-    if (!state.identityRequired || state.identityConfirmed) return true;
-    const c = state.children.find((x) => x.className === 'うさぎ組') || state.children[0];
-    return act('confirm_identity', { childId: c.id, birthDate: c.birthDate });
-  };
-  // Figma: 버튼 문구는 늘 '하원 준비 시작'. 처음 누르면 준비 시작+토스트, 다음엔 인계 확인 팝업
+  // 버튼: 「하원 준비 시작」 → (준비 중) 「인계 완료」 → 인계 확인 팝업 → 완료 토스트 뒤 비활성
   const btnGo = h.state === 'done' ? undefined
     : h.state === 'prep' ? () => setModal('handover')
-    : async () => { if (!(await ensureChild())) return; if (await act('start_prep')) flash(L('降園準備を開始', '하원 준비 시작'), L('保護者アプリに「お子さまを正門へお連れしています」と送りました', "보호자 앱에 '아이를 데리고 가는 중이에요' 를 보냈어요")); };
+    : async () => { if (await act('start_prep')) flash(L('降園準備を開始', '하원 준비 시작'), L('保護者アプリに「お子さまを正門へお連れしています」と送りました', "보호자 앱에 '아이를 데리고 가는 중이에요' 를 보냈어요")); };
   const detailView = (
     <main className="tb-body tb-detail">
       <div className="tb-dh"><button type="button" onClick={() => goTab(from)}><img src={`${T}arrow-l.svg`} alt="" /></button><b>{L('佐藤 はると', '사토 하루토')}</b><i /><span>{at || h.state === 'done' ? L('16:30 正門に到着', '16:30 정문 도착') : L('16:30 降園予定', '16:30 하원 예정')}</span></div>
@@ -332,7 +323,7 @@ export default function TeacherApp({ state, act }) {
         <section className={`tb-card tb-info ${callLog ? 'withlog' : ''}`}>
           <div className="tb-info-main">
           <div className="tb-info-top">
-            <div className="tb-child"><span className="tb-cav"><img src={`${T}child-haruto.jpg`} alt="" /></span><p><b>{L('佐藤 はると', '사토 하루토')}</b><small>{L('うさぎ組', '토끼반')} <i>·</i> {L('5歳', '5세')}</small></p>
+            <div className="tb-child"><span className="tb-cav"><img src={`${T}kid-2-lg.png`} alt="" /></span><p><b>{L('佐藤 はると', '사토 하루토')}</b><small>{L('うさぎ組', '토끼반')} <i>·</i> {L('5歳', '5세')}</small></p>
               <button type="button" className="tb-callbtn" onClick={() => { setCallee('mom'); setModal('callsel'); }}><img src={`${T}call.svg`} alt="" /></button></div>
             <div className="tb-note"><b>{L('備考', '참고')}</b><p>{L('人見知りがあり、初めて会う大人にはなかなか近づかないことがあります', '낯가림이 있어서 처음 만나는 어른에게는 잘 가지 않을 때가 있어요')}</p></div>
             {callLog && <div className="tb-clog"><img src={`${T}call-s.svg`} alt="" /><b>{L(`16:33 ${HON[callLog.rel[0]]}と通話`, `16:33 ${callLog.rel[1]}와 통화`)}</b><span>{dur(callLog.secs)}</span>{callLog.note && <em>{callLog.note}</em>}</div>}
@@ -344,7 +335,7 @@ export default function TeacherApp({ state, act }) {
             <div className="tb-chips">{CHIPS.map((c) => <button type="button" key={c[0]} onClick={() => setMsg((m) => `${(m ?? '').trim()}${m ? ' ' : ''}${ko ? c[3] : c[2]}`)}>{ko ? c[1] : c[0]}</button>)}</div>
           </div>
           </div>
-          <button type="button" className="tb-main" onClick={btnGo}>{L('降園準備を開始', '하원 준비 시작')}</button>
+          <button type="button" className="tb-main" disabled={h.state === 'done'} onClick={btnGo}>{h.state === 'waiting' || h.state === 'arrived' ? L('降園準備を開始', '하원 준비 시작') : L('引き渡し完了', '인계 완료')}</button>
         </section>
       </div>
     </main>
@@ -356,7 +347,7 @@ export default function TeacherApp({ state, act }) {
   if (modal === 'handover') pop = (
     <div className="tb-mod w584">
       <div className="tb-mh"><h2>{L(`${kidN}を${N(R.ob)}に引き渡しますか？`, `${kidN}를 ${N(R.ob)}에게 인계할까요?`)}</h2><p>{L('降園代理人（叔母）· 矢野 志保さんの本人確認が完了しました', '하원 대리인(이모) · 야노 시호 님의 본인 확인이 끝났어요')}</p></div>
-      <div className="tb-hpics"><figure><span className="reg"><img src={`${T}reg-photo.jpg`} alt="" /></span><figcaption>{L('登録写真 · 矢野 志保', '등록 사진 · 야노 시호')}</figcaption></figure><figure><span className="kid"><img src={`${T}child-haruto.jpg`} alt="" /></span><figcaption>{kidN}</figcaption></figure></div>
+      <div className="tb-hpics"><figure><span className="reg"><img src={`${T}reg-photo.jpg`} alt="" /></span><figcaption>{L('登録写真 · 矢野 志保', '등록 사진 · 야노 시호')}</figcaption></figure><figure><span className="kid"><img src={`${T}kid-2-lg.png`} alt="" /></span><figcaption>{kidN}</figcaption></figure></div>
       <div className="tb-mf"><div><button type="button" className="tb-b2" onClick={() => setModal(null)}>{L('キャンセル', '취소')}</button><button type="button" className="tb-b1" onClick={async () => { if (await act('handover')) { setModal(null); flash(L('引き渡し完了', '인계 완료'), L(`${kidN}の保護者に引き渡し完了を通知しました`, `${kidN}의 보호자에게 인계 완료 알림을 보냈어요`)); } }}>{L('引き渡し完了', '인계 완료하기')}</button></div><small>{L('押すと、保護者アプリに引き渡し時刻が記録されます', '누르면 보호자 앱에 인계 시각이 남아요')}</small></div>
     </div>
   );

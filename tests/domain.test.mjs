@@ -32,7 +32,7 @@ test('A3·A4: 인증 실패·미등록은 모든 인계 동작을 차단', () =>
 });
 test('담당 불일치와 동명이인 미확인은 차단', () => {
   blocked(run(createState('T1'), ['change_assignment', { agentId: 'agent-grandma' }]), 'start_prep', 'assignee_mismatch');
-  const t3 = createState('T3');
+  const t3 = createState('T1'); t3.children.push({ id: 'child-2', name: t3.children[0].name, kana: 'x', className: 'ひよこ組', age: 3, birthDate: '2023-02-14' });
   blocked(t3, 'start_prep', 'identity_unconfirmed');
   blocked(t3, 'confirm_identity', 'wrong_child', { childId: 'child-2', birthDate: '2023-02-14' });
   assert.ok(run(t3, ['confirm_identity', { childId: 'child-1', birthDate: '2021-06-02' }], ['start_prep']));
@@ -119,7 +119,13 @@ test('미션 완료 조건: 상태·화면으로 판정', () => {
   const a4 = run(createState('A4'), ['kiosk_start'], ['kiosk_card'], ['kiosk_pin', { pin: '1111' }]);
   assert.equal(missionComplete(a4), false);
   assert.equal(missionComplete(run(a4, ['staff_call'])), true);
-  assert.equal(missionComplete(run(createState('T1'), ['start_prep'], ['handover'])), true);
+  assert.equal(missionComplete(run(createState('T1'), ['start_prep'], ['handover'])), false); // 정문 대응 없이 인계
+  assert.equal(missionComplete(run(createState('T1'), ['open_gate'], ['start_prep'], ['handover'])), true);
+  assert.equal(missionComplete(run(createState('T1'), ['gate_message', { message: 'x' }], ['start_prep'], ['handover'])), true);
+  assert.equal(createState('T3').children.length, 1); // 동명이인 없음
+  assert.equal(missionComplete(run(createState('T3'), ['start_prep'], ['handover'])), false); // 통화 없이 인계
+  assert.equal(missionComplete(run(createState('T3'), ['call_guardian', { to: 'papa' }], ['start_prep'], ['handover'])), false); // 아빠는 인정 안 함
+  assert.equal(missionComplete(run(createState('T3'), ['call_guardian', { to: 'mom' }], ['start_prep'], ['handover'])), true);
   assert.equal(missionComplete(run(createState('T2'), ['staff_answer', { message: 'x' }])), true);
   assert.deepEqual([nextTask('P1'), nextTask('P4'), nextTask('T3')], ['P2', null, null]);
 });

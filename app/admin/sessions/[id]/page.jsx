@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { api } from '@/components/api';
 import { LangSwitch, useLang } from '@/components/Lang';
 import { Player, Heatmap } from '@/components/Recording';
-import { TASKS, IMPORTANCE, MISSION_RULE, FAULTS, defaultFaults } from '@/lib/domain';
+import { TASKS, IMPORTANCE, MISSION_RULE, FAULTS, defaultFaults, roleOf, gateRespondedBefore, calledMomBefore } from '@/lib/domain';
 import { PROXY_GROUPS, PROXY_ITEMS } from '@/lib/proxy';
 import texts from '@/lib/texts.json';
 
@@ -19,6 +19,7 @@ const AUTH = { none: ['未開始', '시작 전'], identifying: ['本人確認中
 const STEP = { card: ['カード', '카드'], pin: ['暗証番号', '카드 비밀번호'], face: ['顔', '얼굴'], code: ['初回認証コード', '최초 인증 코드'], qr: ['QR', 'QR'] };
 const HAND = { waiting: ['園内', '원내'], arrived: ['正門に到着', '정문 도착'], prep: ['準備中', '준비 중'], done: ['引き渡し完了', '인계 완료'] };
 const BLOCK = { not_verified: ['本人確認前', '본인 확인 전'], assignee_mismatch: ['担当の不一致', '담당 불일치'], identity_unconfirmed: ['同名児の確認待ち', '동명이인 확인 대기'] };
+const CALLEE = { mom: ['母 佐藤 美咲', '엄마 사토 미사키'], papa: ['父 佐藤 健太', '아빠 사토 켄타'], yui: ['叔母 矢野 結衣', '이모 야노 유이'] };
 const CALL = { waiting: ['応答待ち', '응답 대기'], answered: ['応答済み', '응답함'], closed: ['終了', '종료'] };
 function StatusLine({ state: st, L }) {
   const pick = (m, k) => (m[k] ? L(m[k][0], m[k][1]) : k);
@@ -29,6 +30,10 @@ function StatusLine({ state: st, L }) {
       <div><dt>{L('引き渡し', '인계')}</dt><dd>{pick(HAND, st.handover.state)}{st.handover.gateOpenedAt ? ` · ${L('門 開', '정문 열림')}` : ''}</dd></div>
       <div><dt>{L('今日の担当', '오늘 담당')}</dt><dd>{who}</dd></div>
       <div><dt>{L('職員呼び出し', '직원 호출')}</dt><dd>{st.staffCall ? pick(CALL, st.staffCall.status) : L('なし', '없음')}</dd></div>
+      {roleOf(st.task) === 'teacher' && <div><dt>{L('正門で対応', '정문 대응')}</dt><dd>{[st.handover.gateOpenedAt && L('門を開けた', '정문 열기'), st.gateMessages?.length && L(`メッセージ ${st.gateMessages.length}件`, `메시지 ${st.gateMessages.length}건`)].filter(Boolean).join(' · ') || L('なし', '없음')}</dd></div>}
+      {roleOf(st.task) === 'teacher' && <div><dt>{L('電話', '전화')}</dt><dd>{st.calls?.length ? st.calls.map((c) => pick(CALLEE, c.to)).join(' · ') : L('なし', '없음')}</dd></div>}
+      {st.task === 'T1' && st.handover.state === 'done' && !gateRespondedBefore(st) && <div><dt>{L('注意', '주의')}</dt><dd className="warn">{L('正門で対応せずに引き渡し', '정문 대응 없이 인계')}</dd></div>}
+      {st.task === 'T3' && st.handover.state === 'done' && !calledMomBefore(st) && <div><dt>{L('注意', '주의')}</dt><dd className="warn">{L('お母さんに電話せずに引き渡し', '엄마와 통화 없이 인계')}</dd></div>}
       {st.block && st.handover.state !== 'done' && <div><dt>{L('引き渡し不可', '인계 불가')}</dt><dd className="warn">{pick(BLOCK, st.block)}</dd></div>}
     </dl>
   );
