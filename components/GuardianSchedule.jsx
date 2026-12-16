@@ -32,6 +32,9 @@ const MONTH = [
 // KR 새 디자인(4449:12526): 접힘·펼침 모두 1일 아래 점 하나(엄마)
 const DOTS_OPEN = [[0, 1, 'red']];
 const DOTS_SHUT = [[0, 1, 'red']];
+// 제출한 날짜별 설정 { 'pickup:4': {escort, time, msg} } — 탭을 옮겨도 유지
+let SAVED = {};
+const DOT_COLOR = { self: 'red', 'guardian-papa': 'org' };
 
 export default function GuardianSchedule({ state, act, L, lang, first, seg, setSeg, open, setOpen, onScreen }) {
   const [calOpen, setCalOpen] = useState(false);
@@ -43,20 +46,28 @@ export default function GuardianSchedule({ state, act, L, lang, first, seg, setS
   const [hp, setHp] = useState(null); // 건강 정보 입력 페이지(열려 있으면 값)
   const [confirm, setConfirm] = useState(false);
   const [absent, setAbsent] = useState(false); // 상단 出席/欠席
+  const [saved, setSavedState] = useState(SAVED);
+  const setSaved = (v) => { SAVED = v; setSavedState(v); };
   const [tp, setTp] = useState(null); // 건강 입력의 시각 고르기 시트 {key, v:[분...]}
 
   const people = [{ id: 'self', relation: '自分', name: '佐藤 美咲', kana: 'さとう みさき', photo: `${G}self.png` }, ...state.agents];
   const d = draft[seg];
-  const cur = seg === 'pickup' ? state.assignment.agentId : 'self';
+  const dayKey = (r, c) => (r === 0 ? MONTH[0][c][0] : `${r}-${c}`);
+  const posOf = (key) => (key.includes('-') ? key.split('-').map(Number) : [0, MONTH[0].findIndex((x) => x[0] === key)]);
+  const dayNum = (key) => { const [r, c] = posOf(key); return r * 7 + c; };
+  const dayLabel = (key) => (key.includes('-') ? MONTH[key.split('-')[0]][key.split('-')[1]][0] : key);
+  const daysSorted = [...sel].sort((x, y) => dayNum(x) - dayNum(y));
+  const b = saved[`${seg}:${daysSorted[0]}`] || {}; // 첫 날짜에 이미 적용된 설정
+  const cur = b.escort ?? (seg === 'pickup' ? state.assignment.agentId : 'self');
   const chosen = d.escort ?? cur;
   const person0 = people.find((x) => x.id === chosen) || people[0];
   const person = { ...person0, relation: rel(person0, lang) }; // 「ファミサポ (提供会員)」은 짧게, 한국어는 KR 표기
   const relOf = (id) => rel(people.find((x) => x.id === id), lang);
   const isDefaultDay = sel.length === 1 && sel[0] === '3';
   const usual = USUAL[seg];
-  const baseTime = usual; // KR: 다른 날·여러 날을 골라도 평소 시각
+  const baseTime = b.time ?? usual; // 적용된 시각, 없으면 평소 시각
   const time = d.time ?? baseTime;
-  const changed = absent || d.escort !== undefined && d.escort !== cur || d.time !== undefined || !!d.msg || (seg === 'arrival' && !!health);
+  const changed = absent || d.escort !== undefined && d.escort !== cur || d.time !== undefined && d.time !== baseTime || !!d.msg && d.msg !== b.msg || (seg === 'arrival' && !!health);
   const set = (patch) => setDraft((x) => ({ ...x, [seg]: { ...x[seg], ...patch } }));
 
   const screen = hp ? 'g-health' : confirm ? 'g-change-confirm' : open === 'escort' ? 'g-change-sheet' : open === 'time' ? 'g-time-sheet' : open === 'msg' ? 'g-msg-sheet' : `g-schedule-${seg}${calOpen ? '-cal' : ''}`;
@@ -68,21 +79,20 @@ export default function GuardianSchedule({ state, act, L, lang, first, seg, setS
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   const close = () => { setOpen(false); setPick(null); setTmp(null); };
 
-  const dayKey = (r, c) => (r === 0 ? MONTH[0][c][0] : `${r}-${c}`);
-  const dayLabel = (key) => (key.includes('-') ? MONTH[key.split('-')[0]][key.split('-')[1]][0] : key);
 
   // KR: 왼쪽 아이콘 + 이름 + 값(굵게/초록/회색)
   const row = (icon, label, value, cls, onClick) => (
     <div className="gs-row" onClick={onClick}><img className={`gs-ic gs-ic-${icon}`} src={`${G}ic-${icon}.svg`} alt="" /><span>{label}</span><b className={cls || ''}>{value}<img src={`${G}row-chev.svg`} alt="" /></b></div>
   );
-    const healthText = health ? `${health.temp}${L('℃', '°C')}` : isDefaultDay ? L('体温を入力するだけです', '체온만 입력하면 돼요') : L('当日の朝に入力してください', '당일 아침에 입력해 주세요');
+  const msgNow = d.msg ?? b.msg;
+  const healthText = health ? `${health.temp}${L('℃', '°C')}` : isDefaultDay ? L('体温を入力するだけです', '체온만 입력하면 돼요') : L('当日の朝に入力してください', '당일 아침에 입력해 주세요');
   const healthCls = health || !isDefaultDay ? 'on' : 'green';
   // 확인 모달의 날짜: 「12月8日 (火), 9日 (水)」 (2026년 12월 1일은 화요일)
   const WD = lang === 'ko' ? '일월화수목금토' : '日月火水木金土';
-  const days = isDefaultDay ? [3] : sel.map((k) => Number(dayLabel(k))).sort((x, y) => x - y);
+  const days = isDefaultDay ? [3] : daysSorted.map((k) => Number(dayLabel(k)));
   const dateOf = (sp) => days.map((n, i) => `${i ? '' : L('12月', '12월 ')}${n}${L('日', '일')}${sp}(${WD[(n + 1) % 7]})`).join(', ');
   const dateText = lang === 'ko' ? dateOf('') : dateOf(' '); // KR 모달: 「12월 8일(화), 9일(수)」
-  const headText = `${L('12月', '12월 ')}${days[0]}${L('日', '일')} (${WD[(days[0] + 1) % 7]})`; // KR 카드 위: 첫 날짜만 「12월 3일 (목)」
+  const headText = days.length > 1 ? L(`${days.length}日を選択しました`, `${days.length}일을 선택했어요`) : `${L('12月', '12월 ')}${days[0]}${L('日', '일')} (${WD[(days[0] + 1) % 7]})`; // 여러 날이면 고른 날 수
   const ctaHealth = seg === 'arrival' && !changed && !absent;
 
   // ── 시간 변경 시트(S017~S025)
@@ -211,7 +221,9 @@ export default function GuardianSchedule({ state, act, L, lang, first, seg, setS
   }
 
   const rows = calOpen ? MONTH : [MONTH[0]];
-  const dots = calOpen ? DOTS_OPEN : DOTS_SHUT;
+  // 하원 담당을 바꾼 날에는 사람 색 점(엄마 빨강·아빠 주황·대리인 파랑)
+  const savedDots = Object.entries(saved).filter(([k, v]) => k.startsWith('pickup:') && v.escort).map(([k, v]) => { const [r, c] = posOf(k.slice(7)); return [r, c - 1, DOT_COLOR[v.escort] || 'blue']; }).filter(([r]) => calOpen || r === 0);
+  const dots = [...(calOpen ? DOTS_OPEN : DOTS_SHUT).filter(([r, c]) => !savedDots.some(([r2, c2]) => r2 === r && c2 === c)), ...savedDots];
   return (
     <>
       <div className="gsh">
@@ -252,10 +264,10 @@ export default function GuardianSchedule({ state, act, L, lang, first, seg, setS
               </div>
             </div>
             <div className="gs-rows">
-              {seg === 'arrival' && row('thermo', L('今日の体調', '오늘 컨디션'), healthText, healthCls, () => setHp(health ? { ...health } : { temp: '', at: '', sleep: '', meal: null, poop: null, mood: null, req: null, other: '' }))}
+              {seg === 'arrival' && row('thermo', L('今日の体調', '오늘 컨디션'), healthText, healthCls, () => setHp(health ? { ...health } : { temp: '', at: '', sleep: '21:00 ~ 07:00', meal: 'ふつう', poop: '出た', mood: '良い', req: 'いつも通り', other: '' }))}
               {row('person', seg === 'pickup' ? L('お迎え', '담당') : L('付き添い', '담당'), person.relation, 'on', () => { setPick(chosen); setOpen('escort'); })}
               {row('clock', seg === 'pickup' ? L('降園時間', '하원 시간') : L('登園時間', '등원 시간'), fmt(time), 'on', () => { setTmp({ t: time, reason: d.reason ?? null, infect: d.infect ?? null, file: d.file ?? false, note: d.note ?? '' }); setOpen('time'); })}
-              {row('talk', L('先生への伝言', '선생님께 전할 말'), d.msg || L('なし', '없음'), d.msg ? 'on' : '', () => { setTmp({ msg: d.msg ?? '' }); setOpen('msg'); })}
+              {row('talk', L('先生への伝言', '선생님께 전할 말'), msgNow || L('なし', '없음'), msgNow ? 'on' : '', () => { setTmp({ msg: msgNow ?? '' }); setOpen('msg'); })}
             </div>
           </div>
         </div>
@@ -310,7 +322,12 @@ export default function GuardianSchedule({ state, act, L, lang, first, seg, setS
               </div>}
               <button className="gmodal-cta" onClick={async () => {
                 const escortChanged = seg === 'pickup' && d.escort !== undefined && d.escort !== cur;
-                if (!escortChanged || await act('change_assignment', { agentId: d.escort })) { setConfirm(false); setDraft((x) => ({ ...x, [seg]: {} })); setSel(['3']); setAbsent(false); if (seg === 'arrival') setHealth(null); }
+                // 고른 날짜 모두에 일괄 적용. 오늘(3일)이 들어 있으면 실제 대리인 지정도 바꾼다
+                if (escortChanged && sel.includes('3') && !(await act('change_assignment', { agentId: d.escort }))) return;
+                const next = { ...saved };
+                for (const k of sel) next[`${seg}:${k}`] = { ...(next[`${seg}:${k}`] || {}), escort: chosen, time, msg: msgNow, absent };
+                setSaved(next);
+                setConfirm(false); setDraft((x) => ({ ...x, [seg]: {} })); setAbsent(false); if (seg === 'arrival') setHealth(null);
               }}>{L('この内容で変更', '이대로 변경하기')}</button>
             </div>
             <button className="gmodal-close" onClick={() => setConfirm(false)}>{L('閉じる', '닫기')}</button>

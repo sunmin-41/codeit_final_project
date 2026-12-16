@@ -18,7 +18,7 @@ export default function GuardianApp({ state, act }) {
   const [asub, setAsub] = useState('g-agents-list'); // 대리인 관리 안에서 보고 있는 화면
   const [view, setView] = useState({ name: 'list' });
   const child = state.children[0];
-  const hl = tab === 'schedule' ? 'history' : tab;
+  const hl = tab;
   const first = lang === 'ko' ? '하루토' : (child.kana.split(' ')[1] || child.kana); // Figma: 「はると」/「하루토」
   const agent = state.agents.find((a) => a.id === state.assignment.agentId);
   const escortName = state.assignment.agentId === 'self' ? '' : agent?.relation;
@@ -86,7 +86,7 @@ export default function GuardianApp({ state, act }) {
           </div>
         )}
       </div>}
-      <nav className="gtab">{/* Figma [KR]: 등하원관리 화면에서도 출결관리 탭이 켜져 있다 */}
+      <nav className="gtab">
         {[['home', 'tab-home', 'ホーム', '홈'], ['history', 'tab-hist', '出欠履歴', '출결관리'], ['schedule', 'tab-sched', '登降園管理', '등하원관리'], ['agents', 'tab-agents', '代理人管理', '대리인관리']].map(([v, ic, ja, ko]) => (
           <button key={v} className={hl === v ? 'on' : ''} onClick={() => go(v)}><img src={`${G}${ic}${hl === v ? '-on' : ''}.svg`} alt="" />{L(ja, ko)}</button>
         ))}

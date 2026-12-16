@@ -252,7 +252,7 @@ export default function GuardianHistory({ state, L, lang, first, onScreen }) {
 
   return (
     <>
-      <div className="gyh hy-h"><b>{first}<img src={`${G}chev-down2.svg`} alt="" /></b><img className="mb" src={`${G}hy-meat.svg`} alt="" /></div>
+      <div className="gyh hy-h"><b>{first}<img src={`${G}chev-down2.svg`} alt="" /></b><img className="mb" role="button" aria-label="基準" src={`${G}hy-meat.svg`} alt="" onClick={() => setMenu(true)} style={{ cursor: 'pointer' }} /></div>
       <div className={`gy hy is-${mode}`} data-scroll>
         {calendar}
         {mode === 'day'

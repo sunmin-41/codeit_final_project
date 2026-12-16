@@ -82,7 +82,7 @@ export default function GuardianAgents({ state, act, L, view, setView, onScreen 
       <span>{LABEL[k]}</span>
       <div className="in">
         {!value && ph && <i className="ph">{ph.split(' ')[0]} <b>{ph.split(' ').slice(1).join(' ')}</b></i>}
-        <input key={k} value={value} aria-label={LABEL[k]} autoFocus inputMode={k === 'phone' ? 'tel' : k === 'birthDate' ? 'numeric' : undefined} {...(k === 'phone' ? { 'data-mask': '' } : {})}
+        <input key={k} value={value} aria-label={LABEL[k]} autoFocus {...(k === 'phone' ? { 'data-mask': '' } : {})}
           onChange={(e) => onChange(NUM[k] && !e.nativeEvent.isComposing ? numFmt(k, e.target.value) : e.target.value)}
           onCompositionEnd={NUM[k] ? (e) => onChange(numFmt(k, e.target.value)) : undefined}
           onKeyDown={(e) => {
@@ -285,8 +285,9 @@ export default function GuardianAgents({ state, act, L, view, setView, onScreen 
   }
 
   // ─── 목록(S055·S056) — Figma [KR] 4449:25969 / 25823 ───
+  // 등록한 대리인 = 보호자(나·아빠)를 뺀 대리인만 센다
   const pending = agents.filter((x) => !isVerified(x)).length;
-  const verified = 1 + state.agents.length - pending;
+  const verified = agents.length - pending;
   const row = (a, onClick) => (
     <div className="gal-row" key={a.id} role={onClick ? 'button' : undefined} onClick={onClick}>
       <img className="av" src={a.photo} alt="" /><p><b>{relOf(a, lang)}{!isVerified(a) && <em>{L('未認証', '미인증')}</em>}</b><small>{a.name} ({kanaOf(a, lang)})</small></p><img src={`${G}row-chev.svg`} alt="" />
