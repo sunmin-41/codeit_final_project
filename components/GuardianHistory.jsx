@@ -194,7 +194,7 @@ export default function GuardianHistory({ state, L, lang, first, onScreen }) {
       <div className="gs-grid">
         {calHead}
         {mode === 'month'
-          ? <div className={`gy-months hy-months ${calOpen ? 'all' : ''}`}>{(calOpen ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] : [7, 8, 9, 10, 11, 12]).map((m) => <span key={m} role="button" className={m === mon ? 'sel' : ''} onClick={() => setMon(m)}>{m === mon && <img src={`${G}cal-frog34.svg`} alt="" />}<em>{L(`${m}月`, `${m}월`)}</em></span>)}</div>
+          ? <div className={`gy-months hy-months ${calOpen ? 'all' : ''}`}>{(calOpen ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] : mon <= 6 ? [1, 2, 3, 4, 5, 6] : [7, 8, 9, 10, 11, 12]).map((m) => <span key={m} role="button" className={m === mon ? 'sel' : ''} onClick={() => setMon(m)}>{m === mon && <img src={`${G}cal-frog34.svg`} alt="" />}<em>{L(`${m}月`, `${m}월`)}</em></span>)}</div>
           : <>
             <div className="gs-week">{week.map((x) => <span key={x}>{x}</span>)}</div>
             {(calOpen ? MONTH : [WEEK_ROW]).map((r, ri) => (

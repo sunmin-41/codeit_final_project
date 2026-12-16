@@ -734,8 +734,8 @@ h1,h2,h3,p{margin:0 0 8px}
 .gal-list{flex:none;border-radius:16px;padding:24px 20px}
 .gal-list .gal-row p em{background:#fbeae9;color:#e35c57}
 
-/* 출결관리 월별: 펼치면 8칸 격자(1~8 / 9~12 같은 간격), 막대에 남은 평일 */
-.hy .gy-months.all{display:grid;grid-template-columns:repeat(8,40px);justify-content:space-between;row-gap:8px}
+/* 출결관리 월별: 펼치면 6칸 격자(1~6 / 7~12, 접힌 줄과 같은 간격), 막대에 남은 평일 */
+.hy .gy-months.all{display:grid;grid-template-columns:repeat(6,40px);justify-content:space-between;row-gap:8px}
 .hy-months span{cursor:pointer}
 .hy-bar i.ok,.hy-bar i.no,.hy-bar i.rest{width:auto;min-width:6px}
 .hy-bar i.ok{background:#12b886}.hy-bar i.rest{background:#e5e8eb}
