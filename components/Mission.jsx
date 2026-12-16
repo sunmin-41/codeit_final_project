@@ -20,7 +20,7 @@ export default function Mission({ role, mission }) {
     if (shown.current === pos) return undefined;
     shown.current = pos;
     // 조건 충족(auto)이면 '미션 완료!', 진행자가 넘겼으면 중립 안내('실패'는 보이지 않는다)
-    setNotice(prevVia === 'auto' ? 'done' : 'next');
+    setNotice(prevVia === 'auto' || prevVia === 'admin_success' ? 'done' : 'next'); // 진행자가 성공 처리한 것도 '미션 완료!'
     const id = setTimeout(() => setNotice(null), NOTICE_MS);
     return () => clearTimeout(id);
   }, [pos, prevVia]);

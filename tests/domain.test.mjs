@@ -99,13 +99,11 @@ test('미션 완료 조건: 상태·화면으로 판정', () => {
   const newbie = p2.agents.find((a) => a.registered);
   assert.equal(newbie.name, '中村 莉子');
   assert.equal(missionComplete(run(p2, ['change_assignment', { agentId: newbie.id }])), true);
-  // P3: 인계 완료 뒤 홈을 3초 이상 봐야 함
+  // P3: 자동으로 넘어가지 않음(진행자가 성공 처리)
   const p3 = run(createState('P3'), ['start_prep'], ['handover']);
   const done = Date.parse(p3.handover.doneAt);
-  assert.equal(missionComplete(createState('P3'), { screen: 'g-home', since: 0, now: Date.now() }), false); // 인계 전
-  assert.equal(missionComplete(p3, { screen: 'g-home', since: 0, now: done + 1000 }), false);
-  assert.equal(missionComplete(p3, { screen: 'g-home', since: 0, now: done + 3000 }), true);
-  assert.equal(missionComplete(p3, { screen: 'g-agents-list', since: 0, now: done + 9000 }), false);
+  assert.equal(missionComplete(p3, { screen: 'g-home', since: 0, now: done + 9000 }), false);
+  assert.equal(missionComplete(p3, { screen: 'g-history', since: 0, now: done + 9000 }), false);
   // P4: 출결 기록을 3초
   assert.equal(missionComplete(createState('P4'), { screen: 'g-history', since: 1000, now: 3500 }), false);
   assert.equal(missionComplete(createState('P4'), { screen: 'g-history', since: 1000, now: 4000 }), true);
@@ -148,13 +146,14 @@ test('미션 넘기기: 조건을 채우면 서버가 바로 다음으로, 마�
   s = await st.get(id);
   assert.equal(s.state.finished, true); assert.equal(s.state.prevVia, 'admin_failed');
   await assert.rejects(st.advance(s, 'admin', 'admin'), { code: 'already_finished' });
-  // P3: 인계 완료 후 홈 화면을 3초 보면 touch 에서 바로 P4 로
+  // P3: 인계 완료 후 홈을 오래 봐도 그대로, 진행자가 성공 처리하면 P4 로
   const p = (await st.create('P3')).id;
   await st.touch(await st.get(p), 'g-home', 1000);
   await st.action(await st.get(p), 'admin', 'start_prep', {}); await st.action(await st.get(p), 'admin', 'handover', {});
+  await st.touch(await st.get(p), 'g-home', Date.now() + 9000);
   assert.equal((await st.get(p)).task, 'P3');
-  await st.touch(await st.get(p), 'g-home', Date.now() + 3500);
-  assert.equal((await st.get(p)).task, 'P4');
+  await st.advance(await st.get(p), 'admin', 'admin_success', { outcome: 'independent' });
+  assert.equal((await st.get(p)).task, 'P4'); assert.equal((await st.get(p)).state.prevVia, 'admin_success');
   // P4: 출결 기록을 3초 → 마지막이라 종료
   await st.touch(await st.get(p), 'g-history', 5000);
   await st.touch(await st.get(p), 'g-history', 8100);

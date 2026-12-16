@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { api } from '@/components/api';
 import { LangSwitch, useLang } from '@/components/Lang';
 import { Player, Heatmap } from '@/components/Recording';
-import { TASKS, IMPORTANCE, MISSION_RULE, FAULTS, defaultFaults, roleOf, gateRespondedBefore, calledMomBefore } from '@/lib/domain';
+import { TASKS, IMPORTANCE, MISSION_RULE, MANUAL_MISSIONS, FAULTS, defaultFaults, roleOf, gateRespondedBefore, calledMomBefore } from '@/lib/domain';
 import { PROXY_GROUPS, PROXY_ITEMS } from '@/lib/proxy';
 import texts from '@/lib/texts.json';
 
@@ -146,13 +146,14 @@ export default function SessionPage({ params }) {
             <div><dt>{L('QRコードの番号（16桁）', 'QR 코드 번호 (16자리)')}<small>{L('正門の機器：QRが読み取れない時「コードを直接入力する」で入力', '정문 장치: QR이 인식되지 않을 때 「코드 직접 입력하기」에 입력')}</small></dt><dd>{s.secrets.qr?.replace(/(\d{4})(?=\d)/g, '$1 ')}</dd></div>
           </dl></Box>
           <Box id="task" title={<>{L('課題の進行', '과업 진행')} · {m.finished ? texts[lang]['mission.adminFinished'] : `${L('ミッション', '미션')} ${m.index + 1} / ${m.total}`}</>} open={!closed.has('task')} onToggle={() => toggleBox('task')}>
-            {!m.finished && <p className="rule">{L('完了条件', '완료 조건')}: <b>{L(...MISSION_RULE[s.task])}</b><br /><small>{L('条件を満たすとすぐ次のミッションへ進みます', '조건을 채우면 바로 다음 미션으로 넘어갑니다')}</small></p>}
+            {!m.finished && <p className="rule">{L('完了条件', '완료 조건')}: <b>{L(...MISSION_RULE[s.task])}</b><br /><small>{MANUAL_MISSIONS.includes(s.task) ? L('自動では進みません。正しく答えたら下の「ミッション成功」を押してください', '자동으로 넘어가지 않아요. 맞게 답하면 아래 「미션 성공」을 눌러 주세요') : L('条件を満たすとすぐ次のミッションへ進みます', '조건을 채우면 바로 다음 미션으로 넘어갑니다')}</small></p>}
             <p className="hint">{L('参加者の画面に表示中のミッション', '참가자 화면에 표시 중인 미션')}<br /><b>{texts.ja[`mission.${s.role}${TASKS[s.role].indexOf(s.task) + 1}`]}</b>{lang === 'ko' && <><br />{texts.ko[`mission.${s.role}${TASKS[s.role].indexOf(s.task) + 1}`]}</>}</p>
             <div className="chips">{TASKS[s.role].map((x) => <button key={x} className={s.task === x ? 'on' : ''} onClick={() => { if (confirm(L(`${x}を開始しますか？状態は初期化されます`, `${x} 과업을 시작할까요? 화면 상태가 초기화됩니다`))) { setTask(''); send({ op: 'task', task: x }); } }}>{x}</button>)}</div>
             <label className="field"><span>{L('結果', '결과')}</span><select value={score.outcome} onChange={(e) => setScore({ ...score, outcome: e.target.value })}><option value="independent">{L('自力で成功', '독립 성공')}</option><option value="assisted">{L('ヒントで成功', '도움 성공')}</option><option value="failed">{L('失敗', '실패')}</option></select></label>
             {[['safety', L('安全（遮断・記録の一致）', '안전(차단·기록 일치)')], ['understanding', L('利用者の理解', '사용자 이해')], ['note', L('詰まった点・発言', '막힌 지점·발언')]].map(([k, t]) => <label className="field" key={k}><span>{t}</span><input value={score[k]} onChange={(e) => setScore({ ...score, [k]: e.target.value })} /></label>)}
             <label className="field"><span>{L('記録する課題', '기록할 과업')}</span><select value={scoreTask || s.task} onChange={(e) => setScoreTask(e.target.value)}>{TASKS[s.role].map((x) => <option key={x}>{x}</option>)}</select></label>
             <div className="chips">
+              {MANUAL_MISSIONS.includes(s.task) && !m.finished && <button className="green" onClick={() => { if (confirm(L(`${s.task}を成功として次のミッションへ進みますか？`, `${s.task} 미션을 성공 처리하고 다음 미션으로 넘길까요?`))) { send({ op: 'success', score }); setScore(blank); setScoreTask(''); } }}>{L('ミッション成功', '미션 성공')}</button>}
               <button onClick={() => { send({ op: 'score', task: scoreTask || s.task, score }); setScore(blank); }}>{L('結果を記録', '결과 기록')}</button>
               <button disabled={m.finished} onClick={() => { send({ op: 'next', score }); setScore(blank); setScoreTask(''); }}>{L('記録して次のミッションへ', '기록하고 다음 미션으로')}</button>
               <button className="red" disabled={m.finished} onClick={() => { if (confirm(texts[lang]['mission.adminFailConfirm'])) { send({ op: 'next', score: { ...score, outcome: 'failed' } }); setScore(blank); setScoreTask(''); } }}>{texts[lang]['mission.adminFailNext']}</button>

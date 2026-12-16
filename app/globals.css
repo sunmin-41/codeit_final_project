@@ -111,7 +111,7 @@ h1,h2,h3,p{margin:0 0 8px}
 .todo{display:flex;justify-content:space-between;align-items:center;padding:8px 0}.todo small{display:block;color:var(--sub-d)}.hint{background:var(--mint-bg);border-radius:12px;padding:10px 14px;font-size:14px}
 .admin table{width:100%;border-collapse:collapse;font-size:15px}.admin th{text-align:left;color:var(--sub);font-size:13px}
 .warn{color:var(--red);font-weight:700;font-size:14px}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px;align-items:center}.chips button{border:0;border-radius:8px;background:var(--bg);padding:8px 14px;font-size:13px}.chips .on{background:var(--text);color:#fff}.chips .red{color:var(--red)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px;align-items:center}.chips button{border:0;border-radius:8px;background:var(--bg);padding:8px 14px;font-size:13px}.chips .on{background:var(--text);color:#fff}.chips .red{color:var(--red)}.chips .green{background:#09a475;color:#fff;font-weight:700}
 .modal{width:520px;background:#fff;border-radius:24px;padding:32px}.modal .btn{width:100%;margin-top:10px}
 /* admin */
 .admin{max-width:1280px;margin:0 auto;padding:20px}.admin td,.admin th{padding:8px;border-bottom:1px solid var(--bg);text-align:left}
