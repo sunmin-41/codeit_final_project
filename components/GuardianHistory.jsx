@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { relOf, kanaOf } from './gko';
 
 // 출결 기록 탭 — Figma 4187:14951 (S034~S054). 문구·수치는 Figma 그대로, 오늘 하원 상태와 담당자만 미션 상태를 따른다.
 const G = '/assets/fig/g/';
@@ -15,8 +16,8 @@ const MONTH = [
 export default function GuardianHistory({ state, L, lang, first, onScreen }) {
   const [mode, setMode] = useState('day'); // day(S034) / week(S048) / month(S045)
   const [menu, setMenu] = useState(false); // 基準 메뉴(S036)
-  const [seg, setSeg] = useState('arrival');
-  const [flow, setFlow] = useState(false); // 登園の流れ 펼침(S035)
+  const [openA, setOpenA] = useState(false); // 등원 흐름 펼침 (KR 4449:17963)
+  const [openP, setOpenP] = useState(false); // 하원 흐름 펼침
   const [tab, setTab] = useState('health'); // 일 보기 아래 탭(S034·S040·S041)
   const [open, setOpen] = useState(false); // 주·월 달력 펼침(S047·S050)
   const [list, setList] = useState('rec'); // 주·월 아래 탭(S045·S046)
@@ -29,14 +30,12 @@ export default function GuardianHistory({ state, L, lang, first, onScreen }) {
 
   const h = state.handover;
   const agent = state.agents.find((a) => a.id === state.assignment.agentId);
-  const escort = state.assignment.agentId === 'self' ? L('自分', '본인') : agent ? `${agent.relation} (${agent.name})` : '—';
   const time = (iso) => (iso ? new Date(iso).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }) : '--:--');
   const week = (lang === 'ko' ? '일월화수목금토' : '日月火水木金土').split('');
   const [dr, dc] = day.split('-').map(Number);
   const isToday = day === '0-4';
   const dayNum = MONTH[dr][dc][0];
   const future = dr > 0 || dc > 4; // 오늘(3일)보다 뒤: 아직 기록이 없고 예정만 있음
-  const dayLabel = isToday ? L('今日', '오늘') : L(`12月${dayNum}日`, `12월 ${dayNum}일`);
   const pick = (m) => { setMode(m); setMenu(false); setOpen(false); };
 
   const rows = (items) => <div className="gy-rows">{items.map(([k, v]) => <div key={k}><span>{k}</span><b>{v}</b></div>)}</div>;
@@ -56,7 +55,7 @@ export default function GuardianHistory({ state, L, lang, first, onScreen }) {
       <div className="gy-tch"><small>{L('先生 · 16:34', '선생님 · 16:34')}</small><p>{L('水泳バッグを持たせますね', '수영 가방 챙겨 보낼게요')}</p></div>
     </div>
   );
-  const ext = (fee, span, fare, end = '18:30') => (
+  const ext = (fee, span, fare, end = '18:00') => (
     <div className="gy-ext">
       <b>{L('延長保育料', '연장 보육료')}</b><strong>{fee}</strong>
       {rows([[L('保育時間', '보육 시간'), end], [L('延長時間', '연장 시간'), span], [L('料金', '요금'), fare]])}
@@ -65,13 +64,6 @@ export default function GuardianHistory({ state, L, lang, first, onScreen }) {
   const tabs = (items, cur, set, cls = '') => (
     <div className={`gy-tabs ${cls}`}>{items.map(([v, ja, ko]) => <button key={v} className={cur === v ? 'on' : ''} onClick={() => set(v)}>{L(ja, ko)}</button>)}</div>
   );
-  const head = (label) => (
-    <div className="gy-mrow">
-      <div><img src={`${G}arrow-left.svg`} alt="" /><b>{label}</b><img src={`${G}arrow-right.svg`} alt="" /></div>
-      <button onClick={() => setMenu(true)}>{{ day: L('日', '일'), week: L('週', '주'), month: L('年', '년') }[mode]}<img src={`${G}dd-chev.svg`} alt="" /></button>
-    </div>
-  );
-  const legend = <div className="gs-legend v1"><span><i className="red" />{L('欠席', '결석')}</span><span><i className="red" />{L('早退', '조퇴')}</span><span><i className="red" />{L('遅刻', '지각')}</span></div>;
 
   if (detail) {
     const TL = [['07:45', L('健康情報を入力', '건강 정보 입력')], ['09:02', L('正門でQR認証・叔母', '정문에서 QR 인증・이모')], ['09:05', L('先生に引き渡し', '선생님께 인계')],
@@ -96,122 +88,194 @@ export default function GuardianHistory({ state, L, lang, first, onScreen }) {
     );
   }
 
-  const summary = (
-    <div className="gy-sum">
-      <h3>{L('出欠まとめ', '출결 요약')}</h3>
-      <div className="gh-head"><div className="gh-daycare"><div><img src={`${G}daycare.png`} alt="" /></div></div>
-        <div><small>{L('12月の出欠', '12월 출결')}</small><h2><em>{L('3日', '3일')}</em>{L('出席しました', ' 출석했어요')}</h2></div></div>
-      {rows([[L('登園', '등원'), L('平均 08:05', '평균 08:05')], [L('降園', '하원'), L('平均 16:22', '평균 16:22')], [L('欠席', '결석'), L('1日', '1일')], [L('延長保育料', '연장 보육료'), '500円']])}
+  // ── KR 새 디자인 (Figma 4449:17390~20070): 일별 요약 카드 + 아래 탭 / 주별·월별 요약 + 기록 목록
+  const who = (a) => (!a || a.id === 'self' ? L('ママ', '엄마') : `${relOf(a, lang)} (${lang === 'ko' ? kanaOf(a, lang) : a.name})`);
+  const escortP = state.assignment.agentId === 'self' ? null : agent;
+  const pickWho = isToday ? who(escortP) : who(state.agents.find((a) => a.id === 'agent-grandma'));
+  const pickShort = isToday && !escortP ? L('ママ', '엄마') : relOf(isToday ? escortP : state.agents.find((a) => a.id === 'agent-grandma'), lang) || L('ママ', '엄마');
+  const absentDay = day === '0-2'; // 12월 1일(화) 결석
+  const noRecord = future || absentDay;
+  // 오늘 하원 상태: 인계 끝 / 정문 도착(QR 인증) / 예정
+  const pState = !isToday ? 'done' : h.state === 'done' ? 'done' : h.verifiedAt ? 'gate' : 'plan';
+  const pTime = isToday ? time(h.doneAt) : '16:32';
+  const dateHead = L(`12月${dayNum}日の登降園`, `12월 ${dayNum}일 등하원`);
+  const subText = absentDay ? L('お休みしました', '결석했어요')
+    : future ? L('まだ記録がありません', '아직 기록이 없어요')
+    : L(`ママと登園し、${pickShort}と降園しました`, `엄마와 등원하고, ${pickShort}와 하원했어요`); // KR: 예정·정문 도착도 같은 문구
+  const step = (name, sub, t, off) => (
+    <div className={`hy-step ${off ? 'off' : ''}`}><div><p>{name}</p><small>{sub}</small></div><b>{t || '--:--'}</b></div>
+  );
+  const ITO = L('伊藤先生', '이토 선생님');
+  const flowA = [step(L('健康情報を入力', '건강 정보 입력'), L('体温 36.5℃', '체온 36.5℃'), '07:45'), step(L('正門でQR認証', '정문에서 QR 인증'), L('保護者確認完了', '보호자 확인 완료'), '08:03'), step(L('先生に引き渡し完了', '선생님께 인계 완료'), ITO, '08:05')];
+  const flowP = isToday
+    ? [step(L('正門でQR認証', '정문에서 QR 인증'), pickWho, h.verifiedAt && time(h.verifiedAt), !h.verifiedAt), step(L('降園準備を開始', '하원 준비 시작'), ITO, h.prepAt && time(h.prepAt), !h.prepAt), step(L('先生から引き取り', '선생님께 인계 받음'), pickWho, h.doneAt && time(h.doneAt), !h.doneAt)]
+    : [step(L('正門でQR認証', '정문에서 QR 인증'), pickWho, '16:28'), step(L('降園準備を開始', '하원 준비 시작'), ITO, '16:29'), step(L('先生から引き取り', '선생님께 인계 받음'), pickWho, '16:32')];
+  const sumRow = (label, frog, status, statusCls, right, opened, toggle, flow) => (
+    <div className="hy-seg">
+      <div className="hy-row" onClick={toggle} role={toggle ? 'button' : undefined}>
+        <img className="hy-fr" src={`${G}${frog}.svg`} alt="" />
+        <b>{label}</b><em className={statusCls}>{status}</em>
+        <span>{right}</span>{toggle && <img className={`hy-chev ${opened ? 'up' : ''}`} src={`${G}hy-chev.svg`} alt="" />}
+      </div>
+      {opened && <div className="hy-flow">{flow}</div>}
     </div>
   );
-  const REC = [
-    ['4', L('金曜日', '금요일'), ['8:05', '16:30'], true, true],
-    ['3', L('木曜日', '목요일'), ['8:10', '16:30'], false, false],
-    ['2', L('水曜日', '수요일'), ['8:05', '16:30'], true, true],
-    ['1', L('火曜日', '화요일'), null, false, false],
-  ];
-  const records = list === 'rec'
-    ? (
-      <div className="gy-list">{REC.map(([d, wd, t, badge, fee]) => (
-        <div key={d} className={`gy-item ${badge ? 'two' : ''}`} onClick={d === '2' ? () => setDetail('rec') : undefined} role={d === '2' ? 'button' : undefined}>
-          <div className="d"><b>{d}</b><small>{wd}</small></div>
-          <div className="m">{t ? <p>{L('登園', '등원')} {t[0]}<span>{L('降園', '하원')} {t[1]}</span></p> : <p>{L('欠席', '결석')}<span>{L('病院', '병원')}</span></p>}{badge && <em>{L('代理人変更', '대리인 변경')}</em>}</div>
-          <div className="r">{fee && <p><b>+250円</b><small>{L('延長保育料', '연장 보육료')}</small></p>}<img src={`${G}row-chev.svg`} alt="" /></div>
-        </div>
-      ))}</div>
-    )
-    : (
-      <div className="gy-ext m">
-        <b>{L('12月の延長保育料', '12월 연장 보육료')}</b><strong>500円 ~</strong>
-        {rows([[L('延長回数', '연장 횟수'), L('3回', '3회')], [L('延長時間', '연장 시간'), L('30分ごとに250円', '30분마다 250엔')], [L('料金', '요금'), '2,500円'], [L('請求', '청구'), L('翌月の保育料と一緒に', '다음 달 보육료와 함께')]])}
+  const daySummary = (
+    <section className="hy-sum">
+      <div className="hy-sum-t"><h3>{dateHead}</h3><p>{subText}</p></div>
+      <div className="hy-segs">
+        {(openA || openP) && !noRecord && <i className="hy-vline" />}
+        {absentDay
+          ? sumRow(L('登園', '등원'), 'hy-frog-red', L('欠席', '결석'), 'red', L('家族旅行', '가족 여행'))
+          : future
+            ? <>{sumRow(L('登園', '등원'), 'hy-frog-gray', L('08:30 予定', '08:30 예정'), 'gray', L('ママ', '엄마'))}{sumRow(L('降園', '하원'), 'hy-frog-gray', L('18:30 予定', '18:30 예정'), 'gray', pickWho)}</>
+            : <>
+              {sumRow(L('登園', '등원'), 'hy-frog', L('08:05 到着', '08:05 도착'), '', L('ママ', '엄마'), openA, () => setOpenA((v) => !v), flowA)}
+              {sumRow(L('降園', '하원'), pState === 'done' ? 'hy-frog' : pState === 'gate' ? 'hy-frog-light' : 'hy-frog-gray',
+                pState === 'done' ? L(`${pTime} 完了`, `${pTime} 완료`) : pState === 'gate' ? L('正門に到着', '정문 도착') : L('18:30 予定', '18:30 예정'),
+                pState === 'plan' ? 'gray' : '', pickWho, openP, () => setOpenP((v) => !v), flowP)}
+            </>}
       </div>
-    );
+    </section>
+  );
+  const STATS = [['hy-moon', '21:00~7:00', L('昨夜の睡眠', '어젯밤 수면')], ['hy-rice', L('ふつう', '보통'), L('朝ごはん', '아침 식사')], ['hy-poop', L('出ました', '했어요'), L('排便', '배변')], ['hy-smile', L('良い', '좋아요'), L('機嫌', '기분')]];
+  const healthPane = noRecord ? (
+    <div className="hy-empty"><img src={`${G}hy-nodata.png`} alt="" /><b>{L('健康記録がありません', '건강 기록이 없어요')}</b><small>{L('登園する日の朝に入力するとここに表示されます', '등원하는 날 아침에 입력하면 여기에 보여요')}</small></div>
+  ) : (
+    <div className="hy-health">
+      <div className="hy-hcard">
+        <img className="bg" src={`${G}hy-hcard.svg`} alt="" />
+        <div className="hy-ht"><small>{L('今日の健康状態', '오늘 건강 상태')}</small><b>{L('体調は良いです', '컨디션 좋아요')}</b><p><span>{L('体温 ', '체온 ')}</span><b>36.5℃</b><i>{L('07:40 測定', '07:40 측정')}</i></p></div>
+        <div className="fr"><div><img src={`${G}frog-sheet.png`} alt="" /></div></div>
+      </div>
+      <div className="hy-stats">{STATS.map(([ic, v, k]) => <div key={k}><img src={`${G}${ic}.svg`} alt="" /><p><b>{v}</b><small>{k}</small></p></div>)}</div>
+      <i className="hy-hr" />
+      <div className="hy-req"><img src={`${G}hy-talk.svg`} alt="" /><p><b>{L('いつも通り遊ばせてください', '평소대로 놀게 해 주세요')}</b><small>{L('今日のお願い', '오늘 요청 사항')}</small></p></div>
+    </div>
+  );
+  const msgPane = noRecord ? (
+    <div className="hy-empty nomsg"><b>{L('メッセージがありません', '메시지가 없어요')}</b></div>
+  ) : (
+    <div className="hy-msg">
+      <div className="me"><small>{L('わたし · 09:12', '나 · 09:12')}</small><p>{L('今日は叔母がお迎えに行きます\n水泳バッグも持たせてください', '오늘은 이모가 데리러 가요\n수영 가방도 챙겨 주세요')}</p></div>
+      <div className="tc"><small>{L('先生 · 16:34', '선생님 · 16:34')}</small><p>{L('水泳バッグを準備しておきますね', '수영 가방 챙겨 둘게요')}</p></div>
+    </div>
+  );
+  const extPane = noRecord ? (
+    <div className="hy-empty nomsg"><b>{L('延長保育はありません', '연장보육이 없어요')}</b></div>
+  ) : (
+    <div className="hy-ext">
+      <b className="amt">{L('750円', '750엔')}</b>
+      <div className="gt-ext-bar"><i style={{ width: '67.7%' }} /><i /></div>
+      <div className="gt-ext-lbl"><span>{L('通常保育 〜18:00', '기본 보육 ~ 18:00')}</span><em>{L('延長 18:00〜19:30', '연장 18:00 ~ 19:30')}</em></div>
+      <div className="hy-ext-rows">
+        <div><span>{L('通常保育', '기본 보육')}</span><b>{L('18:00 まで', '18:00 까지')}</b></div>
+        <div><span>{L('延長時間', '연장 시간')}</span><b>{L('1時間30分 (18:00〜19:30)', '1시간 30분 (18:00〜19:30)')}</b></div>
+        <div><span>{L('料金', '요금')}</span><b>{L('30分ごとに250円', '30분당 250엔')}</b></div>
+      </div>
+    </div>
+  );
+  const tabBar = (items, cur, set) => (
+    <div className="hy-tabs">{items.map(([v, ja, ko]) => <button key={v} className={cur === v ? 'on' : ''} onClick={() => set(v)}>{L(ja, ko)}</button>)}</div>
+  );
+  const MODE = { day: L('日別', '일별'), week: L('週別', '주별'), month: L('月別', '월별') };
+  const calHead = (
+    <div className="hy-mrow">
+      <div><img src={`${G}arrow-left.svg`} alt="" /><b>{L('2026年12月', '2026년 12월')}</b><img src={`${G}arrow-right.svg`} alt="" /></div>
+      <button onClick={() => setMenu(true)}>{MODE[mode]}<img src={`${G}hy-ddchev.svg`} alt="" /></button>
+    </div>
+  );
+  const legend3 = <div className="gs-legend v1"><span><i className="red" />{L('欠席', '결석')}</span><span><i className="org" />{L('早退', '조퇴')}</span><span><i className="blue" />{L('遅刻', '지각')}</span></div>;
+  const calOpen = mode === 'day' ? dayOpen : open;
+  const toggleCal = () => (mode === 'day' ? setDayOpen((v) => !v) : setOpen((v) => !v));
+  const calendar = (
+    <section className="hy-card hy-cal">
+      <div className="gs-grid">
+        {calHead}
+        {mode === 'month'
+          ? <div className="gy-months hy-months">{(calOpen ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] : [7, 8, 9, 10, 11, 12]).map((m) => <span key={m} className={m === 12 ? 'sel' : ''}>{m === 12 && <img src={`${G}cal-frog34.svg`} alt="" />}<em>{L(`${m}月`, `${m}월`)}</em></span>)}</div>
+          : <>
+            <div className="gs-week">{week.map((x) => <span key={x}>{x}</span>)}</div>
+            {(calOpen ? MONTH : [WEEK_ROW]).map((r, ri) => (
+              <div key={ri} className={`gs-days ${mode === 'week' && ri === 0 ? 'hy-band' : ''}`}>{r.map(([n, k], ci) => {
+                const key = `${ri}-${ci}`; const on = mode === 'day' && key === day; const can = mode === 'day' && (k === 'p' || k === 'w');
+                return <span key={ci} className={on ? 'sel' : k} role={can ? 'button' : undefined} onClick={can ? () => { setDay(key); setOpenA(false); setOpenP(false); } : undefined}>{on && <img src={`${G}cal-frog2.svg`} alt="" />}<em>{n}</em></span>;
+              })}</div>
+            ))}
+            <i className="gs-dot red" />
+          </>}
+      </div>
+      {mode !== 'month' && legend3}
+      <img className="gs-more" src={`${G}${calOpen ? 'cal-chev-up' : 'cal-chev'}.svg`} alt="" onClick={toggleCal} />
+    </section>
+  );
+  const WEEK5 = [['月', '월', '30', true], ['火', '화', '1', false], ['水', '수', '2', true], ['木', '목', '3', false], ['金', '금', '4', true]];
+  const periodSum = mode === 'week' ? (
+    <section className="hy-card hy-psum">
+      <div className="hy-psum-t"><small>{L('11. 29 ~ 12. 05 出欠', '11. 29 ~ 12. 05 출결')}</small><h3><em>{L('3日', '3일')}</em>{L('出席しました', '출석 했어요')}</h3></div>
+      <div className="hy-week5">{WEEK5.map(([ja, ko, n, ok]) => <div key={n}><img src={`${G}${ok ? 'hy-frog' : 'hy-frog-red'}.svg`} alt="" /><b>{L(ja, ko)}</b><small>{n}</small></div>)}</div>
+    </section>
+  ) : (
+    <section className="hy-card hy-psum">
+      <div className="hy-psum-t"><small>{L('12月の出欠', '12월 출결')}</small><h3><em>{L('3日', '3일')}</em>{L('出席しました', '출석 했어요')}</h3></div>
+      <div className="hy-bar"><i className="ok" /><i className="no" /></div>
+      <div className="hy-blg"><span><i className="ok" />{L("出席", "출석")} <b>{L('3日', '3일')}</b></span><span><i className="no" />{L("欠席", "결석")} <b>{L('1日', '1일')}</b></span><span><i />{L('残りの平日', '남은 평일')} <b>{L('19日', '19일')}</b></span></div>
+    </section>
+  );
+  const REC = [
+    ['4', L('金曜日', '금요일'), '08:05 ~ 16:30', true],
+    ['3', L('木曜日', '목요일'), '08:05 ~ 16:30', false],
+    ['2', L('水曜日', '수요일'), '08:05 ~ 16:30', true],
+    ['1', L('火曜日', '화요일'), null, false],
+  ];
+  const recList = (
+    <div className="hy-list">{REC.map(([d, wd, t, ag]) => (
+      <div key={d} className="hy-item" onClick={() => setDetail('rec')} role="button">
+        <div className="d"><b>{d}</b><small>{wd}</small></div>
+        <img className="fr" src={`${G}${t ? 'hy-frog' : 'hy-frog-red'}.svg`} alt="" />
+        <div className="m"><b>{t || L('欠席', '결석')}</b>{ag && <em>{L('代理人変更', '대리인 변경')}</em>}</div>
+        <div className="r">{ag ? <><b>{L('+250円', '+250엔')}</b><small>{L('延長保育料', '연장보육료')}</small></> : !t && <span>{L('病院', '병원')}</span>}</div>
+        <img className="ch" src={`${G}row-chev.svg`} alt="" />
+      </div>
+    ))}</div>
+  );
+  const monthExt = (
+    <div className="hy-ext">
+      <b className="amt">{L('500円', '500엔')}</b>
+      <div className="hy-ext-rows">
+        <div><span>{L('延長回数', '연장 횟수')}</span><b>{L('2回', '2회')}</b></div>
+        <div><span>{L('料金', '요금')}</span><b>{L('30分ごとに250円', '30분당 250엔')}</b></div>
+        <div><span>{L('請求', '청구')}</span><b>{L('翌月の保育料と一緒に', '다음 달 보육료와 함께')}</b></div>
+      </div>
+    </div>
+  );
 
   return (
     <>
-      <div className="gyh"><b>{first}<img src={`${G}chev-down2.svg`} alt="" /></b>{menu && <img className="mb" src={`${G}meatball.svg`} alt="" />}</div>
-      <div className={`gy is-${mode}`} data-scroll>
-        {mode === 'day' && (
-          <>
-            <section className="gy-cal">
-              <div className="gs-grid">
-                {head(L('2026年12月', '2026년 12월'))}
-                <div className="gs-week">{week.map((x) => <span key={x}>{x}</span>)}</div>
-                {(dayOpen ? MONTH : [WEEK_ROW]).map((r, ri) => (
-                  <div key={ri} className="gs-days">{r.map(([n, k], ci) => {
-                    const key = `${ri}-${ci}`; const on = key === day; const can = k === 'p' || k === 'w';
-                    return <span key={ci} className={on ? 'sel' : k} role={can ? 'button' : undefined} onClick={can ? () => setDay(key) : undefined}>{on && <img src={`${G}cal-frog2.svg`} alt="" />}<em>{n}</em></span>;
-                  })}</div>
-                ))}
-                {!dayOpen && <i className="gs-dot red" />}
-              </div>
-              {!dayOpen && legend}
-              <img className="gs-more" src={`${G}${dayOpen ? 'cal-chev-up' : 'cal-chev'}.svg`} alt="" onClick={() => setDayOpen((v) => !v)} />
-              <div className="gy-card">
-                <div className="gh-tabs">{[['arrival', '登園', '등원'], ['pickup', '降園', '하원']].map(([v, ja, ko]) => <button key={v} className={seg === v ? 'on' : ''} onClick={() => setSeg(v)}>{L(ja, ko)}</button>)}</div>
-                <div className="gy-cbody">
-                  <div className="gh-head"><div className="gh-daycare"><div><img src={`${G}daycare.png`} alt="" /></div></div>
-                    <div><small>{dayLabel}{seg === 'arrival' ? L('の登園', '의 등원') : L('の降園', '의 하원')}</small>
-                      <h2>{future
-                        ? (seg === 'arrival' ? <><em>08:30</em>{L('に登園予定です', '에 등원 예정이에요')}</> : <><em>14:00</em>{L('にお迎え予定です', '에 데리러 갈 예정이에요')}</>)
-                        : seg === 'arrival'
-                        ? <><em>08:05</em>{L('に登園しました', '에 등원했어요')}</>
-                        : isToday && h.state === 'done' ? <><em>{time(h.doneAt)}</em>{L('に引き渡しました', '에 인계했어요')}</>
-                          : isToday ? <><em>14:00</em>{L('にお迎え予定です', '에 데리러 갈 예정이에요')}</> : <><em>16:30</em>{L('に降園しました', '에 하원했어요')}</>}</h2></div></div>
-                  <div className="gy-rows">
-                    {seg === 'arrival'
-                      ? <div><span>{future ? L('送る人', '데려다줄 사람') : L('送ってくれた人', '데려다준 사람')}</span><b>{isToday ? escort : L('自分', '본인')}</b></div>
-                      : <div><span>{future ? L('お迎えに行く人', '데리러 갈 사람') : L('お迎えの人', '데리러 간 사람')}</span><b>{isToday ? escort : L('自分', '본인')}</b></div>}
-                    {!future && <div className="fl" onClick={() => setFlow((v) => !v)}><span>{seg === 'arrival' ? L('登園の流れ', '등원 흐름') : L('降園の流れ', '하원 흐름')}</span><b>{seg === 'arrival' ? '07:45 ~ 08:05' : isToday ? '13:10 ~ 14:00' : '16:10 ~ 16:30'}<img className={flow ? 'up' : ''} src={`${G}flow-chev.svg`} alt="" /></b></div>}
-                  </div>
-                  {flow && !future && <ol className="gh-line gy-line">{(seg === 'arrival'
-                    ? [['07:45', L('健康情報を入力', '건강 정보 입력')], ['09:02', L('正門でQR認証・叔母(ゆい)', '정문에서 QR 인증・이모(유이)')], ['09:12', L('先生に引き渡し', '선생님께 인계')]]
-                    : [[isToday ? '13:10' : '16:10', L('先生が降園準備を開始', '선생님이 하원 준비 시작')], [isToday ? '13:58' : '16:28', isToday ? L(`正門でQR認証・${agent?.relation || '自分'}`, `정문에서 QR 인증・${agent?.relation || '본인'}`) : L('正門でQR認証・自分', '정문에서 QR 인증・본인')], [isToday ? '14:00' : '16:30', L('引き渡し完了', '인계 완료')]]
-                  ).map(([t, s], i) => <li key={i} className={seg === 'pickup' && isToday && h.state !== 'done' && i > 0 ? '' : 'on'}><img src={`${G}dot.svg`} alt="" /><time>{t}</time><span>{s}</span></li>)}</ol>}
-                </div>
-              </div>
+      <div className="gyh hy-h"><b>{first}<img src={`${G}chev-down2.svg`} alt="" /></b><img className="mb" src={`${G}hy-meat.svg`} alt="" /></div>
+      <div className={`gy hy is-${mode}`} data-scroll>
+        {calendar}
+        {mode === 'day'
+          ? <>
+            {daySummary}
+            <section className="hy-card hy-tabcard">
+              {tabBar([['health', '健康状態', '건강 상태'], ['msg', 'メッセージ', '메시지'], ['ext', '延長保育料', '연장보육료']], tab, setTab)}
+              <div className="hy-pane">{tab === 'health' ? healthPane : tab === 'msg' ? msgPane : extPane}</div>
             </section>
-            {tabs([['health', '健康状態', '건강 상태'], ['msg', 'メッセージ', '메시지'], ['ext', '延長保育料', '연장 보육료']], tab, setTab)}
-            {tab === 'health' && <div className="gy-pane">{health}</div>}
-            {tab === 'msg' && <div className="gy-pane">{msg}</div>}
-            {tab === 'ext' && ext('250円', L('30分 (18:30〜19:00)', '30분 (18:30〜19:00)'), L('30分ごとに250円', '30분마다 250엔'))}
           </>
-        )}
-        {mode === 'week' && (
-          <>
-            <section className="gy-cal w">
-              <div className="gs-grid">
-                {head('11. 29 ~ 12. 05')}
-                <div className="gs-week">{week.map((x) => <span key={x}>{x}</span>)}</div>
-                {(open ? MONTH : [WEEK_ROW]).map((r, ri) => <div key={ri} className={`gs-days ${ri === 0 ? 'band' : ''}`}>{r.map(([n, k], ci) => <span key={ci} className={ri === 0 && ci > 0 && ci < 6 ? (ci === 1 ? 'p' : 'w') : k}><em>{n}</em></span>)}</div>)}
-                {!open && <i className="gs-dot red" />}
-              </div>
-              {!open && legend}
-              <img className="gs-more" src={`${G}${open ? 'cal-chev-up' : 'cal-chev'}.svg`} alt="" onClick={() => setOpen((v) => !v)} />
-              {summary}
+          : <>
+            {periodSum}
+            <section className="hy-card hy-tabcard">
+              {tabBar([['rec', '記録', '기록'], ['ext', '延長保育料', '연장보육료']], list, setList)}
+              <div className="hy-pane">{list === 'rec' ? recList : monthExt}</div>
             </section>
-            {tabs([['rec', '記録', '기록'], ['ext', '延長保育料', '연장 보육료']], list, setList)}
-            {records}
-          </>
-        )}
-        {mode === 'month' && (
-          <>
-            <section className="gy-cal m">
-              {head(L('2026年12月', '2026년 12월'))}
-              <div className="gy-months">{(open ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] : [7, 8, 9, 10, 11, 12]).map((m) => <span key={m} className={m === 12 ? 'sel' : ''}>{m === 12 && <img src={`${G}cal-frog34.svg`} alt="" />}<em>{L(`${m}月`, `${m}월`)}</em></span>)}</div>
-              <img className="gs-more" src={`${G}${open ? 'cal-chev-up' : 'cal-chev'}.svg`} alt="" onClick={() => setOpen((v) => !v)} />
-              {summary}
-            </section>
-            {tabs([['rec', '記録', '기록'], ['ext', '延長保育料', '연장 보육료']], list, setList)}
-            {records}
-          </>
-        )}
+          </>}
       </div>
       {menu && (
         <div className="gy-menu-dim" onClick={() => setMenu(false)}>
           <div className="gy-menu" onClick={(e) => e.stopPropagation()}>
             <span>{L('基準', '기준')}</span>
-            {[['day', '日で見る', '일로 보기'], ['week', '週で見る', '주로 보기'], ['month', '月で見る', '월로 보기']].map(([v, ja, ko]) => <button key={v} onClick={() => pick(v)}>{L(ja, ko)}</button>)}
+            {[['day', '日別', '일별'], ['week', '週別', '주별'], ['month', '月別', '월별']].map(([v, ja, ko]) => <button key={v} onClick={() => pick(v)}>{L(ja, ko)}</button>)}
           </div>
         </div>
       )}

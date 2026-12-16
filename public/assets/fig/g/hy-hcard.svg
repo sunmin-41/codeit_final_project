@@ -1,0 +1,32 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="313.103" height="97.1031" viewBox="0 0 313.103 97.1031" fill="none" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="Group">
+<g id="Group_2">
+<mask id="mask0_0_50" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="1" y="1" width="311" height="95">
+<path id="Vector" d="M18.6467 2.66356C75.338 0.609478 146.202 2.15004 208.208 1.63652C256.927 1.123 295.017 2.66356 305.646 13.961C312.733 22.1773 311.847 41.691 310.961 57.0966C310.075 75.5833 305.646 89.9619 289.702 93.043C234.782 97.1512 155.06 95.0971 93.054 94.5836C53.193 94.07 21.3041 94.07 11.5603 84.8267C1.81651 75.5833 0.930705 55.0426 1.81651 36.5558C2.70231 17.0421 8.01711 4.20411 18.6467 2.66356Z" fill="white"/>
+</mask>
+<g mask="url(#mask0_0_50)">
+<path id="Vector_2" d="M283.733 -114.09L-27.1295 3.02036L29.5321 205.212L340.395 88.1018L283.733 -114.09Z" fill="url(#pattern0_0_50)"/>
+</g>
+</g>
+<path id="Vector_6" d="M18.6467 2.66356C75.338 0.609478 146.202 2.15004 208.208 1.63652C256.927 1.123 295.017 2.66356 305.646 13.961C312.733 22.1773 311.847 41.691 310.961 57.0966C310.075 75.5833 305.646 89.9619 289.702 93.043C234.782 97.1512 155.06 95.0971 93.054 94.5836C53.193 94.07 21.3041 94.07 11.5603 84.8267C1.81651 75.5833 0.930705 55.0426 1.81651 36.5558C2.70231 17.0421 8.01711 4.20411 18.6467 2.66356Z" stroke-width="3.10316" stroke-linejoin="round" stroke="#12B886"/>
+</g>
+<defs>
+<pattern id="pattern0_0_50" patternUnits="userSpaceOnUse" patternTransform="matrix(8.71178 -3.28196 2.51208 8.96414 -27.1295 3.02036)" preserveAspectRatio="none" viewBox="0 0 18 18" width="1" height="1">
+<g id="pattern0_0_50_inner">
+<g id="Frame" clip-path="url(#clip0_0_50)">
+<path id="Vector_3" d="M18 0H0V18H18V0Z" fill="#EAF8F1"/>
+<g id="Vector_4" opacity="0.7">
+<path d="M-4 4L22 1ZM-4 10L22 7ZM-4 16L22 13Z" fill="black"/>
+<path d="M-4 4L22 1M-4 10L22 7M-4 16L22 13" fill="none" stroke-width="3" stroke-linecap="round" stroke="#D7F2E3"/>
+</g>
+<g id="Vector_5" opacity="0.8">
+<path d="M-4 7L22 4ZM-4 13L22 10Z" fill="black"/>
+<path d="M-4 7L22 4M-4 13L22 10" fill="none" stroke-width="2" stroke-linecap="round" stroke="#F4FBF7"/>
+</g>
+</g>
+</g>
+</pattern><clipPath id="clip0_0_50">
+<rect width="18" height="18" fill="white"/>
+</clipPath>
+</defs>
+</svg>
