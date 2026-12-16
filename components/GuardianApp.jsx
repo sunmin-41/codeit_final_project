@@ -19,7 +19,7 @@ export default function GuardianApp({ state, act }) {
   const [view, setView] = useState({ name: 'list' });
   const child = state.children[0];
   const hl = tab;
-  const first = lang === 'ko' ? '하루토' : (child.kana.split(' ')[1] || child.kana); // Figma: 「はると」/「하루토」
+  const first = lang === 'ko' ? '하루토' : (child.name.split(' ')[1] || child.name); // 일본어는 한자 이름(陽翔)
   const agent = state.agents.find((a) => a.id === state.assignment.agentId);
   const escortName = state.assignment.agentId === 'self' ? '' : agent?.relation;
   const h = state.handover;

@@ -30,7 +30,7 @@ function StatusLine({ state: st, L }) {
       <div><dt>{L('引き渡し', '인계')}</dt><dd>{pick(HAND, st.handover.state)}{st.handover.gateOpenedAt ? ` · ${L('門 開', '정문 열림')}` : ''}</dd></div>
       <div><dt>{L('今日の担当', '오늘 담당')}</dt><dd>{who}</dd></div>
       <div><dt>{L('職員呼び出し', '직원 호출')}</dt><dd>{st.staffCall ? pick(CALL, st.staffCall.status) : L('なし', '없음')}</dd></div>
-      {roleOf(st.task) === 'teacher' && <div><dt>{L('正門で対応', '정문 대응')}</dt><dd>{[st.handover.gateOpenedAt && L('門を開けた', '정문 열기'), st.gateMessages?.length && L(`メッセージ ${st.gateMessages.length}件`, `메시지 ${st.gateMessages.length}건`)].filter(Boolean).join(' · ') || L('なし', '없음')}</dd></div>}
+      {roleOf(st.task) === 'teacher' && <div><dt>{L('正門で対応', '정문 대응')}</dt><dd>{[st.handover.gateOpenedAt && L('門を開けた', '정문 열기'), st.gateMessages?.some((m) => m.kind === 'answer') && L('呼び出しに応答', '호출에 응답'), st.gateMessages?.some((m) => m.kind !== 'answer') && L(`メッセージ ${st.gateMessages.filter((m) => m.kind !== 'answer').length}件`, `메시지 ${st.gateMessages.filter((m) => m.kind !== 'answer').length}건`)].filter(Boolean).join(' · ') || L('なし', '없음')}</dd></div>}
       {roleOf(st.task) === 'teacher' && <div><dt>{L('電話', '전화')}</dt><dd>{st.calls?.length ? st.calls.map((c) => pick(CALLEE, c.to)).join(' · ') : L('なし', '없음')}</dd></div>}
       {st.task === 'T1' && st.handover.state === 'done' && !gateRespondedBefore(st) && <div><dt>{L('注意', '주의')}</dt><dd className="warn">{L('正門で対応せずに引き渡し', '정문 대응 없이 인계')}</dd></div>}
       {st.task === 'T3' && st.handover.state === 'done' && !calledMomBefore(st) && <div><dt>{L('注意', '주의')}</dt><dd className="warn">{L('お母さんに電話せずに引き渡し', '엄마와 통화 없이 인계')}</dd></div>}

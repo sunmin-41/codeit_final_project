@@ -120,10 +120,11 @@ test('미션 완료 조건: 상태·화면으로 판정', () => {
   assert.equal(missionComplete(a4), false);
   assert.equal(missionComplete(run(a4, ['staff_call'])), true);
   const t1 = run(createState('T1'), ['start_prep'], ['handover']);
-  assert.equal(missionComplete(t1), true); // 정문 대응 없이도 인계 완료면 성공
-  const t1Done = Date.parse(t1.handover.doneAt);
-  assert.equal(missionComplete(t1, { now: t1Done + 1000 }), false); // 토스트·비활성 버튼을 볼 3초
-  assert.equal(missionComplete(t1, { now: t1Done + 3000 }), true);
+  assert.equal(missionComplete(t1), false); // 정문 대응 없이 인계
+  const t1g = run(createState('T1'), ['gate_message', { kind: 'answer' }], ['start_prep'], ['handover']); // 「호출에 응답하기」
+  const t1Done = Date.parse(t1g.handover.doneAt);
+  assert.equal(missionComplete(t1g, { now: t1Done + 1000 }), false); // 토스트·비활성 버튼을 볼 3초
+  assert.equal(missionComplete(t1g, { now: t1Done + 3000 }), true);
   assert.equal(missionComplete(run(createState('T1'), ['open_gate'], ['start_prep'], ['handover'])), true);
   assert.equal(missionComplete(run(createState('T1'), ['gate_message', { message: 'x' }], ['start_prep'], ['handover'])), true);
   assert.equal(createState('T3').children.length, 1); // 동명이인 없음

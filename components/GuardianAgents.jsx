@@ -295,7 +295,7 @@ export default function GuardianAgents({ state, act, L, view, setView, onScreen 
   );
   return (
     <>
-      <div className="gah"><b>{lang === 'ko' ? '하루토' : state.children[0].kana.split(' ')[1]}<img src={`${G}chev-down2.svg`} alt="" /></b></div>
+      <div className="gah"><b>{lang === 'ko' ? '하루토' : state.children[0].name.split(' ')[1]}<img src={`${G}chev-down2.svg`} alt="" /></b></div>
       <div className="gal" data-scroll>
         <section className="gal-top">
           <small>{L('登録した代理人', '등록한 대리인')}</small>
