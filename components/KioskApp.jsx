@@ -9,6 +9,7 @@ const C = '/assets/fig/card/';
 const R = '/assets/fig/reading/';
 const W = '/assets/fig/welcome/';
 const CL = '/assets/fig/call/';
+const FACE_STEP_MS = 3000; // 얼굴 촬영 정면·오른쪽 화면을 각각 보여주는 시간
 const TALK1_MS = 3000; // 교사가 응답한 뒤 교무실 통화 → 반 선생님 연결 중 → 반 선생님 통화
 const TRANSFER_MS = 3000;
 const at = (x, y, w, h) => ({ left: x, top: y, width: w, height: h });
@@ -22,7 +23,7 @@ export default function KioskApp({ state, act }) {
   const [access, setAccess] = useState({ larger: false, lower: false, voice: false });
   const [printed, setPrinted] = useState(null); // 인쇄 선택 뒤: 'printing'(S162, 3초) → 'done'(S164)
   const [reading, setReading] = useState(false);
-  const [faceStep, setFaceStep] = useState(null); // 촬영 시작 후: align(2초) → turn(2초) → 판정
+  const [faceStep, setFaceStep] = useState(null); // 촬영 시작 후: align(3초) → turn(3초) → 판정
   const [qrOpen, setQrOpen] = useState(false); // S150 「QRコードを読み取る」 → S152
   const [qrPopup, setQrPopup] = useState(false); // S156 코드 직접 입력 팝업
   const [qrInput, setQrInput] = useState('');
@@ -66,16 +67,18 @@ export default function KioskApp({ state, act }) {
     if (!faceStep) return undefined;
     const t = setTimeout(async () => {
       if (faceStep === 'align') setFaceStep('turn');
-      else { setFaceStep(null); setFaceOk(true); await act('kiosk_face'); }
-    }, 2000);
+      // 판정이 끝날 때까지 '오른쪽' 화면을 유지한다 (그 사이 촬영 안내 화면이 다시 보이지 않게)
+      else { setFaceOk(true); await act('kiosk_face'); setFaceStep(null); }
+    }, FACE_STEP_MS);
     return () => clearTimeout(t);
   }, [faceStep]);
   useEffect(() => { if (a.step !== 'face') setFaceStep(null); }, [a.step]);
   useEffect(() => {
-    if (!faceOk) return undefined;
+    if (step !== 'faceok') return undefined;
     const t = setTimeout(() => setFaceOk(false), 2000);
     return () => clearTimeout(t);
-  }, [faceOk]);
+  }, [step === 'faceok']);
+  useEffect(() => { if (a.status !== 'identifying') setFaceOk(false); }, [a.status]);
   // 통화: 응답 뒤 단계가 시간으로 넘어가고 통화 시간이 흐른다. 종료 화면은 10초 뒤 처음 화면으로.
   useEffect(() => {
     if (callPhase === 'ended') {
@@ -329,6 +332,8 @@ export default function KioskApp({ state, act }) {
             <Head h={202} onBack={() => act('kiosk_reset')} t={L('お顔を確認します', '얼굴을 확인할게요')} s={L('枠に合わせてお顔を撮影してください', '가이드에 맞춰 얼굴을 촬영해주세요')} />
             <div className="kn-col">
               <img className="kn-face" src={`${A}face-guide.jpg`} alt="" />
+              {/* 촬영 화면 사진을 미리 불러 둔다 (늦게 떠서 짧게 보이지 않게) */}
+              <link rel="preload" as="image" href={`${F}face/photo-front.png`} /><link rel="preload" as="image" href={`${F}face/photo-turn.png`} />
               <p className="kn-note" data-speak>{L('マスクと帽子は外してください', '마스크와 모자는 벗어주세요')}</p>
               <NBtn onClick={() => setFaceStep('align')}>{L('撮影をはじめる', '촬영 시작하기')}</NBtn>
             </div>
@@ -418,7 +423,7 @@ export default function KioskApp({ state, act }) {
         <div className="kcam-out"><img className="kcam-photo front" src={`${F}face/photo-front.png`} alt="" /></div>
         <div className="kcam-ring"><img className="v front" src={`${F}face/line-v-front.png`} alt="" /><img className="h" src={`${F}face/line-h.svg`} alt="" /></div>
         <svg className="kcam-dash" viewBox="0 0 844 844" aria-hidden="true"><circle cx="422" cy="422" r="414" /></svg>
-        <p className="kcam-text" data-speak>{L('お顔の位置を\n枠に合わせてください', '얼굴 위치를\n가이드에 맞춰주세요')}</p>
+        <p className="kcam-text" data-speak>{L('お顔の位置を\n枠に合わせてください', '얼굴 위치를\n프레임에 맞춰주세요')}</p>
       </div>
     ),
     'face-turn': () => (
@@ -427,7 +432,7 @@ export default function KioskApp({ state, act }) {
         <div className="kcam-out"><img className="kcam-photo turn" src={`${F}face/photo-turn.png`} alt="" /></div>
         <div className="kcam-ring"><img className="v turn" src={`${F}face/line-v-turn.png`} alt="" /><img className="h" src={`${F}face/line-h.svg`} alt="" /></div>
         <svg className="kcam-dash" viewBox="0 0 844 844" aria-hidden="true"><circle cx="422" cy="422" r="414" /></svg>
-        <p className="kcam-text" data-speak>{L('お顔を少し\nだけ右に向けてください', '얼굴을 살짝\n오른쪽으로 돌려주세요')}</p>
+        <p className="kcam-text" data-speak>{L('お顔を少し\nだけ右に向けてください', '고개를 오른쪽으로\n살짝 돌려주세요')}</p>
       </div>
     ),
     // Figma 4538:55839(KO) · 55978(JA) QR 본인 확인 안내 (얼굴·인증 코드 다음, 미등록에서 다시 시도)
