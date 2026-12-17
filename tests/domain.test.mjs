@@ -26,7 +26,7 @@ test('A2: 첫 방문은 인증 코드가 필요', () => {
   assert.equal(run(s, ['kiosk_code_send'], ['kiosk_code', { code: '222222' }], ...QR).auth.status, 'verified');
 });
 test('A3·A4: 인증 실패·미등록은 모든 인계 동작을 차단', () => {
-  for (const s of [run(createState('A3'), ...arrive3), run(createState('A4'), ['kiosk_start'], ['kiosk_card'], ['kiosk_pin', { pin: '1111' }])]) {
+  for (const s of [run(createState('A3'), ...arrive3), run(createState('A4'), ...arrive, ...QR)]) {
     for (const t of ['start_prep', 'open_gate', 'handover']) blocked(s, t, 'not_verified');
   }
 });
@@ -114,7 +114,7 @@ test('미션 완료 조건: 상태·화면으로 판정', () => {
   assert.equal(missionComplete(run(createState('A3'), ['staff_call'], ...arrive3)), false);
   assert.equal(missionComplete(run(createState('A3'), ...arrive3, ['staff_call'])), true);
   assert.equal(missionComplete(run(createState('A3'), ...arrive3, ['kiosk_reset'])), true);
-  const a4 = run(createState('A4'), ['kiosk_start'], ['kiosk_card'], ['kiosk_pin', { pin: '1111' }]);
+  const a4 = run(createState('A4'), ...arrive, ...QR);
   assert.equal(missionComplete(a4), false);
   assert.equal(missionComplete(run(a4, ['staff_call'])), true);
   const t1 = run(createState('T1'), ['start_prep'], ['handover']);
@@ -309,11 +309,15 @@ test('키오스크 원본 흐름: 비밀번호 팝업 닫기, 얼굴 다시 시�
   assert.equal(a3.auth.step, 'face'); assert.equal(missionComplete(a3), false); // 다시 찍는 중에는 아직
   a3 = apply(a3, secrets, 'kiosk_face'); assert.equal(a3.auth.step, 'qr');
   a3 = run(a3, ...QR); assert.equal(a3.auth.status, 'verified'); assert.equal(missionComplete(a3), true);
-  // A4: 미등록 → 다시 시도 → QR 안내 → QR 뒤에도 등록되지 않았으면 다시 막힘
-  let a4 = run(createState('A4'), ['kiosk_start'], ['kiosk_card'], ['kiosk_pin', { pin: '1111' }]);
+  // A4: 비밀번호·얼굴은 통과 → QR 인증(읽은 코드 표시) 뒤 미등록 → 다시 시도 → QR 뒤에도 다시 막힘
+  let a4 = run(createState('A4'), ...arrive);
+  assert.equal(a4.auth.step, 'qr'); assert.equal(a4.auth.status, 'identifying');
+  a4 = apply(a4, secrets, 'kiosk_qr'); assert.equal(a4.auth.status, 'identifying'); assert.ok(a4.auth.qrRead);
+  a4 = apply(a4, secrets, 'kiosk_qr_done'); assert.equal(a4.auth.status, 'unregistered'); assert.equal(a4.auth.qrRead, null);
+  assert.equal(apply(run(createState('A4'), ...arrive), secrets, 'kiosk_qr', { qr: secrets.qr }).auth.status, 'unregistered'); // 직접 입력도 같음
   a4 = apply(a4, secrets, 'kiosk_unreg_retry');
   assert.equal(a4.auth.step, 'qr'); assert.equal(a4.auth.fromUnregistered, true); assert.equal(missionComplete(a4), false);
-  a4 = apply(a4, secrets, 'kiosk_qr'); assert.equal(a4.auth.status, 'unregistered'); assert.equal(missionComplete(a4), true);
+  a4 = run(a4, ...QR); assert.equal(a4.auth.status, 'unregistered'); assert.equal(missionComplete(a4), true);
 });
 
 test('키오스크 원본 흐름: 최초 인증 코드(S142→S144→S146/S148), QR(S152→S154 / S156 직접 입력)', () => {
