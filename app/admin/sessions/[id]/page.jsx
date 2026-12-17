@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { api } from '@/components/api';
 import { LangSwitch, useLang } from '@/components/Lang';
 import { Player, Heatmap } from '@/components/Recording';
-import { TASKS, IMPORTANCE, MISSION_RULE, MANUAL_MISSIONS, FAULTS, defaultFaults, roleOf, gateRespondedBefore, calledMomBefore } from '@/lib/domain';
+import { TASKS, IMPORTANCE, MISSION_RULE, MANUAL_MISSIONS, FAULTS, defaultFaults, roleOf, gateRespondedBefore } from '@/lib/domain';
 import { PROXY_GROUPS, PROXY_ITEMS } from '@/lib/proxy';
 import texts from '@/lib/texts.json';
 
@@ -33,7 +33,6 @@ function StatusLine({ state: st, L }) {
       {roleOf(st.task) === 'teacher' && <div><dt>{L('正門で対応', '정문 대응')}</dt><dd>{[st.handover.gateOpenedAt && L('門を開けた', '정문 열기'), st.gateMessages?.some((m) => m.kind === 'answer') && L('呼び出しに応答', '호출에 응답'), st.gateMessages?.some((m) => m.kind !== 'answer') && L(`メッセージ ${st.gateMessages.filter((m) => m.kind !== 'answer').length}件`, `메시지 ${st.gateMessages.filter((m) => m.kind !== 'answer').length}건`)].filter(Boolean).join(' · ') || L('なし', '없음')}</dd></div>}
       {roleOf(st.task) === 'teacher' && <div><dt>{L('電話', '전화')}</dt><dd>{st.calls?.length ? st.calls.map((c) => pick(CALLEE, c.to)).join(' · ') : L('なし', '없음')}</dd></div>}
       {st.task === 'T1' && st.handover.state === 'done' && !gateRespondedBefore(st) && <div><dt>{L('注意', '주의')}</dt><dd className="warn">{L('正門で対応せずに引き渡し', '정문 대응 없이 인계')}</dd></div>}
-      {st.task === 'T3' && st.handover.state === 'done' && !calledMomBefore(st) && <div><dt>{L('注意', '주의')}</dt><dd className="warn">{L('お母さんに電話せずに引き渡し', '엄마와 통화 없이 인계')}</dd></div>}
       {st.block && st.handover.state !== 'done' && <div><dt>{L('引き渡し不可', '인계 불가')}</dt><dd className="warn">{pick(BLOCK, st.block)}</dd></div>}
     </dl>
   );

@@ -126,9 +126,9 @@ test('미션 완료 조건: 상태·화면으로 판정', () => {
   assert.equal(missionComplete(run(createState('T1'), ['open_gate'], ['start_prep'], ['handover'])), true);
   assert.equal(missionComplete(run(createState('T1'), ['gate_message', { message: 'x' }], ['start_prep'], ['handover'])), true);
   assert.equal(createState('T3').children.length, 1); // 동명이인 없음
-  assert.equal(missionComplete(run(createState('T3'), ['start_prep'], ['handover'])), false); // 통화 없이 인계
-  assert.equal(missionComplete(run(createState('T3'), ['call_guardian', { to: 'papa' }], ['start_prep'], ['handover'])), false); // 아빠는 인정 안 함
-  assert.equal(missionComplete(run(createState('T3'), ['call_guardian', { to: 'mom' }], ['start_prep'], ['handover'])), true);
+  // T3: 녹화 기록 질문 — 무엇을 해도 자동으로 끝나지 않고 진행자가 성공 처리
+  assert.equal(missionComplete(createState('T3'), { screen: 't-rec', since: 0, now: 99999 }), false);
+  assert.equal(createState('T3').handover.state, 'waiting');
   assert.equal(missionComplete(run(createState('T2'), ['staff_answer', { message: 'x' }])), true);
   assert.deepEqual([nextTask('P1'), nextTask('P4'), nextTask('T3')], ['P2', null, null]);
 });
@@ -148,6 +148,12 @@ test('미션 넘기기: 조건을 채우면 서버가 바로 다음으로, 마�
   s = await st.get(id);
   assert.equal(s.state.finished, true); assert.equal(s.state.prevVia, 'admin_failed');
   await assert.rejects(st.advance(s, 'admin', 'admin'), { code: 'already_finished' });
+  // T3(교사 마지막): 녹화를 오래 봐도 그대로, 진행자가 성공 처리하면 모든 미션 종료
+  const t3 = (await st.create('T3')).id;
+  await st.touch(await st.get(t3), 't-rec', 1000); await st.touch(await st.get(t3), 't-rec', Date.now() + 9000);
+  assert.equal((await st.get(t3)).task, 'T3'); assert.ok(!(await st.get(t3)).state.finished);
+  await st.advance(await st.get(t3), 'admin', 'admin_success', { outcome: 'independent' });
+  assert.equal((await st.get(t3)).state.finished, true);
   // P3: 인계 완료 후 홈을 오래 봐도 그대로, 진행자가 성공 처리하면 P4 로
   const p = (await st.create('P3')).id;
   await st.touch(await st.get(p), 'g-home', 1000);
