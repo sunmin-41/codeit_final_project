@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { useLang } from './Lang';
+import { KIOSK_MSGS } from '../lib/domain';
 
 // 교사 태블릿 (Figma 태블릿 섹션 4469:44883, KR 프레임 기준 · 일본어는 JA 프레임 문구)
 const T = '/assets/fig/t/';
@@ -29,7 +30,7 @@ const KIDS = [
 ];
 const ST = { late: ['まだ来ていません', '아직 안 왔어요'], prep: ['降園準備中', '하원 준비 중'], arrived: ['正門に到着', '정문 도착'], in: ['園内', '원내'], done: ['降園済み', '하원 완료'], abs: ['欠席', '결석'] };
 const FILTERS = [['all', 'すべて', '전체'], ['not', '未登園', '미등원'], ['in', '園内', '원내'], ['done', '降園済み', '하원 완료'], ['abs', '欠席', '결석']];
-const MSGS = [['少々お待ちください', '잠시만 기다려 주세요'], ['お荷物は宅配ボックスへお願いします', '택배는 택배함에 넣어 주세요'], ['ただいま確認に参ります', '지금 확인하러 갈게요'], ['保護者アプリで事前登録をお願いします', '먼저 보호자 앱에서 등록해 주세요']];
+const MSGS = KIOSK_MSGS.slice(0, 4);
 const WD = { 15: ['火', '화'], 14: ['月', '월'], 11: ['金', '금'], 10: ['木', '목'], 9: ['水', '수'], 8: ['火', '화'], 7: ['月', '월'], 4: ['金', '금'] };
 const DAYS = [[15, 18, 4], [14, 21, 1], [11, 19, 0], [10, 22, 2], [9, 20, 0], [8, 17, 1], [7, 21, 0], [4, 20, 3]];
 // 하루치 녹화 기록 [시각, 일본어, 한국어, 방문객, 인증, 인계]
@@ -401,9 +402,9 @@ export default function TeacherApp({ state, act }) {
           <div className="tb-msgs"><h4>{L('キオスクに表示するメッセージ', '키오스크에 보여줄 말')}</h4>
             {MSGS.map((m) => <button type="button" key={m[0]} onClick={() => sendKiosk(m)}><span>{N(m)}</span><img src={`${T}plane.svg`} alt="" /></button>)}
           </div>
-          <div className="tb-sbtn"><div><button type="button" onClick={async () => { if (agentTalk) { await act('open_gate'); setModal(null); return; } await act('staff_answer', { message: '確認して開ける' }); await act('staff_end'); setModal(null); }}>{L('確認して開ける', '확인하고 열기')}</button>
+          <div className="tb-sbtn"><div><button type="button" onClick={async () => { if (agentTalk) { await act('open_gate'); setModal(null); return; } await act('staff_answer', { message: '確認して開ける', kind: 'voice' }); await act('staff_end'); setModal(null); }}>{L('確認して開ける', '확인하고 열기')}</button>
             <button type="button" className="end" onClick={async () => { if (agentTalk) { setModal(null); return; } if (await act('staff_end')) setModal(null); }}>{agentTalk ? L('応答を終了', '응답 종료') : L('呼び出し終了', '호출 종료')}</button></div>
-            <button type="button" className="talk" onClick={() => (agentTalk ? act('gate_message', { kind: 'answer', message: '音声で応答' }) : act('staff_answer', { message: '音声で応答' }))}><img src={`${T}mic-w.svg`} alt="" />{L('押して話す', '누르고 말하기')}</button>
+            <button type="button" className="talk" onClick={() => (agentTalk ? act('gate_message', { kind: 'answer', message: '音声で応答' }) : act('staff_answer', { message: '音声で応答', kind: 'voice' }))}><img src={`${T}mic-w.svg`} alt="" />{L('押して話す', '누르고 말하기')}</button>
           </div>
         </div>
       </div>
