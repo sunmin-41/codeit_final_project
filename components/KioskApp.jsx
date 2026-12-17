@@ -132,7 +132,7 @@ export default function KioskApp({ state, act }) {
     </div>
   );
   const backBtn = (onClick) => <button className="kn-back" aria-label="back" onClick={onClick}><img src={`${F}code/back.svg`} alt="" /></button>;
-  const Head = ({ t, s, h, red, onBack }) => <div className="kn-head" style={{ height: h }}>{onBack && backBtn(onBack)}<h1 data-speak>{t}</h1><p data-speak className={red ? 'red' : ''}>{s}</p></div>;
+  const Head = ({ t, s, h, red, onBack }) => <div className="kn-head" style={h ? { '--h': `${h}px` } : undefined}>{onBack && backBtn(onBack)}<h1 data-speak>{t}</h1><p data-speak className={red ? 'red' : ''}>{s}</p></div>;
   const NBtn = ({ kind = 'green', onClick, children }) => <button className={`kn-btn ${kind}`} onClick={onClick}>{children}</button>;
   const page = ({ head, body, btns, help = true }) => (
     <div className="kn">
@@ -366,7 +366,7 @@ export default function KioskApp({ state, act }) {
         <div className="kn">
           <div className="kn-in kn-full kn-split">
             <div className="kver">
-              <div className="kn-head" style={{ height: 'auto' }}>
+              <div className="kn-head" style={{ '--h': 'auto' }}>
                 <h1 data-speak>{expired ? L('入力時間が過ぎました', '입력 시간이 지났어요') : wrong ? L('認証コードを入力', '인증번호가 틀렸어요') : L('認証コードを入力', '인증 번호를 입력해주세요')}</h1>
                 <p data-speak className={expired || wrong ? 'red' : ''}>
                   {expired ? L('「再送信」で新しいコードを受け取れます', '재전송 버튼을 눌러 새 번호를 받아주세요')
@@ -413,7 +413,7 @@ export default function KioskApp({ state, act }) {
       <div className="kn">
         <div className="kn-in kdone">
           <img className="kdone-check" src={`${F}print/check.svg`} alt="" />
-          <div className="kn-head" style={{ height: 'auto' }}><h1 data-speak>{L('すべての確認が完了しました', '모든 확인이 끝났어요')}</h1><p data-speak>{L('園内へお入りください', '안으로 입장해주세요')}</p></div>
+          <div className="kn-head" style={{ '--h': 'auto' }}><h1 data-speak>{L('すべての確認が完了しました', '모든 확인이 끝났어요')}</h1><p data-speak>{L('園内へお入りください', '안으로 입장해주세요')}</p></div>
           <div className="kdone-stats"><div><p>{L('お迎え待ちの人数', '하원 대기 인원')}</p><b>3{L('人', '명')}</b></div><i /><div><p>{L('予想待ち時間', '예상 대기 시간')}</p><b>{L('約5分', '약 5분')}</b></div></div>
           <div className="kn-col"><NBtn onClick={() => act('kiosk_finish')}>{L('最初に戻る', '처음으로')}</NBtn><p className="kn-note" data-speak>{L('10秒後に最初の画面に戻ります', '10초 뒤 처음 화면으로 돌아가요')}</p></div>
         </div>
@@ -477,12 +477,15 @@ export default function KioskApp({ state, act }) {
   // 화면·글씨 크기·언어가 바뀔 때마다 그 화면의 가장 아래 요소를 재서 다시 정한다.
   useLayoutEffect(() => {
     const el = inner.current;
-    if (!access.lower || !el) { if (shift) setShift(0); return; }
+    // 카메라 촬영 화면은 사진이 화면 전체를 채우고 안내도 맨 아래에 있어 내리지 않는다
+    if (!access.lower || !el || step.startsWith('face-')) { if (shift) setShift(0); return; }
     const box = el.getBoundingClientRect();
     const k = box.height / KIOSK_H || 1; // Stage 축소 비율
     let bottom = 0;
     for (const c of el.querySelectorAll('*')) {
       const r = c.getBoundingClientRect();
+      // 화면 전체를 덮는 배경 층(.kn 등)은 내용이 아니므로 빼고 잰다
+      if (r.top - box.top <= 1 && r.height >= box.height - 1) continue;
       if (r.width && r.height) bottom = Math.max(bottom, (r.bottom - box.top) / k);
     }
     const next = Math.max(0, Math.min(LOWER_MAX, Math.floor(KIOSK_H - LOWER_GAP - bottom)));

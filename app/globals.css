@@ -952,7 +952,7 @@ h1,h2,h3,p{margin:0 0 8px}
 .kn button{font-family:inherit;line-height:1.5}
 .kn-full{height:1720px}
 .kn-split{justify-content:space-between;gap:0}
-.kn-head{position:relative}.kn-head p.red{color:#e35c57}
+.kn-head{position:relative;height:var(--h,346px)}.kn-head p.red{color:#e35c57}
 .kn-back{position:absolute;left:0;top:0;width:90px;height:90px;padding:0;border:0;background:none}.kn-back img{display:block;width:90px;height:90px}
 .kn-main{flex:1 0 0;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between}
 .kn-foot{display:flex;flex-direction:column;gap:36px;width:952px}
@@ -1010,3 +1010,8 @@ h1,h2,h3,p{margin:0 0 8px}
 .kdone-stats div{flex:1 0 0;display:flex;flex-direction:column;gap:24px}
 .kdone-stats p{font-size:40px;font-weight:400;color:#4e5968}.kdone-stats b{font-size:60px;font-weight:700;color:#191f28}
 .kdone-stats i{flex:none;width:4px;height:169px;background:#e5e8eb}
+
+/* 글씨 크게: 메인과 같이 화면 제목·설명을 한 단계(+8px) 키운다 */
+.k.larger .kn-head{height:auto;min-height:var(--h,346px)}.k.larger .kn-head h1{font-size:68px}.k.larger .kn-head p{font-size:56px}
+.k.larger .kpop-head h1,.k.larger .kpin-head h1{font-size:56px}.k.larger .kpop-head p,.k.larger .kpin-head p{font-size:40px}
+.k.larger .kw-head h1{font-size:68px}
