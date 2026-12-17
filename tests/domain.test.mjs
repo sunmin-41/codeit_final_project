@@ -138,6 +138,8 @@ test('미션 넘기기: 조건을 채우면 서버가 바로 다음으로, 마�
   const { id } = await st.create('T2');
   await assert.rejects(st.advance(await st.get(id), 'participant', 'auto'), { code: 'forbidden' }); // 참가자는 직접 못 넘김
   await st.action(await st.get(id), 'participant', 'staff_answer', { message: 'x' });
+  assert.equal((await st.get(id)).task, 'T2'); // 응답 토스트를 보는 3초 동안은 그대로
+  await st.touch(await st.get(id), 't-gate', Date.now() + 3500);
   let s = await st.get(id);
   assert.equal(s.task, 'T3'); assert.equal(s.state.mission?.prevVia ?? s.state.prevVia, 'auto');
   assert.ok((await st.events(id)).some((e) => e.task === 'T2' && e.type === 'task_finish' && e.actor === 'system'));

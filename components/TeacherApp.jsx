@@ -108,9 +108,12 @@ export default function TeacherApp({ state, act }) {
   const dur = (s) => (ko ? `${Math.floor(s / 60)}분 ${s % 60}초` : `${Math.floor(s / 60)}分${s % 60}秒`);
   const callSecs = modal === 'callend' || callLog ? secs : 0;
 
+  // 키오스크에 보여줄 말: 보내면 토스트로 알리고, 응답 팝업에서 눌렀으면 팝업을 닫는다
   const sendKiosk = async (m) => {
-    if (callOn) await act('staff_answer', { message: m[0] });
-    else await act('gate_message', { message: m[0] }); // 미션 1: 정문 대응
+    const ok = callOn ? await act('staff_answer', { message: m[0] }) : await act('gate_message', { message: m[0] }); // 미션 1: 정문 대응
+    if (!ok) return;
+    setModal((x) => (x === 'staff' ? null : x));
+    flash(L('キオスクにメッセージを表示', '키오스크 메시지 전송'), L(`キオスクに「${m[0]}」を表示しました`, `키오스크에 '${m[1]}' 를 보여줬어요`));
   };
   const openGate = async () => {
     await act('open_gate');
@@ -402,9 +405,21 @@ export default function TeacherApp({ state, act }) {
           <div className="tb-msgs"><h4>{L('キオスクに表示するメッセージ', '키오스크에 보여줄 말')}</h4>
             {MSGS.map((m) => <button type="button" key={m[0]} onClick={() => sendKiosk(m)}><span>{N(m)}</span><img src={`${T}plane.svg`} alt="" /></button>)}
           </div>
-          <div className="tb-sbtn"><div><button type="button" onClick={async () => { if (agentTalk) { await act('open_gate'); setModal(null); return; } await act('staff_answer', { message: '確認して開ける', kind: 'voice' }); await act('staff_end'); setModal(null); }}>{L('確認して開ける', '확인하고 열기')}</button>
-            <button type="button" className="end" onClick={async () => { if (agentTalk) { setModal(null); return; } if (await act('staff_end')) setModal(null); }}>{agentTalk ? L('応答を終了', '응답 종료') : L('呼び出し終了', '호출 종료')}</button></div>
-            <button type="button" className="talk" onClick={() => (agentTalk ? act('gate_message', { kind: 'answer', message: '音声で応答' }) : act('staff_answer', { message: '音声で応答', kind: 'voice' }))}><img src={`${T}mic-w.svg`} alt="" />{L('押して話す', '누르고 말하기')}</button>
+          <div className="tb-sbtn"><div><button type="button" onClick={async () => {
+              const ok = agentTalk ? await act('open_gate') : (await act('staff_answer', { message: '確認して開ける', kind: 'voice' })) && (await act('staff_end'));
+              setModal(null);
+              if (ok) flash(L('正門を開ける', '정문 열기'), agentTalk ? L('確認して正門を開けました', '확인하고 정문을 열었어요') : L('確認して正門を開け、呼び出しを終了しました', '확인하고 정문을 연 뒤 호출을 종료했어요'));
+            }}>{L('確認して開ける', '확인하고 열기')}</button>
+            <button type="button" className="end" onClick={async () => {
+              const ok = agentTalk || (await act('staff_end'));
+              setModal(null);
+              if (ok) flash(agentTalk ? L('応答を終了', '응답 종료') : L('呼び出し終了', '호출 종료'), agentTalk ? L('正門への応答を終了しました', '정문 응답을 종료했어요') : L('職員呼び出しを終了しました', '직원 호출을 종료했어요'));
+            }}>{agentTalk ? L('応答を終了', '응답 종료') : L('呼び出し終了', '호출 종료')}</button></div>
+            <button type="button" className="talk" onClick={async () => {
+              const ok = agentTalk ? await act('gate_message', { kind: 'answer', message: '音声で応答' }) : await act('staff_answer', { message: '音声で応答', kind: 'voice' });
+              setModal(null);
+              if (ok) flash(L('音声で応答', '음성 응답'), L('キオスクに音声で応答しました', '키오스크에 음성으로 응답했어요'));
+            }}><img src={`${T}mic-w.svg`} alt="" />{L('押して話す', '누르고 말하기')}</button>
           </div>
         </div>
       </div>
