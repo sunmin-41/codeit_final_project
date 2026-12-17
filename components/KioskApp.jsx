@@ -49,7 +49,9 @@ export default function KioskApp({ state, act }) {
   }
   const seenCall = call && callSeen.current[call.id];
   const sinceAnswer = seenCall?.answered ? Date.now() - seenCall.answered : 0;
-  const callPhase = callOpen ? (call.status === 'waiting' ? 'wait' : sinceAnswer < TALK1_MS ? 'talk1' : sinceAnswer < TALK1_MS + TRANSFER_MS ? 'transfer' : 'talk2')
+  // 6자리 인증 코드·QR 단계에서 부른 통화만 교무실 → 반 선생님으로 넘어간다. 신분증·비밀번호·얼굴 등은 교무실 통화로 끝난다.
+  const transfers = !!call && ['code', 'qr'].includes(call.step);
+  const callPhase = callOpen ? (call.status === 'waiting' ? 'wait' : !transfers || sinceAnswer < TALK1_MS ? 'talk1' : sinceAnswer < TALK1_MS + TRANSFER_MS ? 'transfer' : 'talk2')
     : seenCall && gone !== call.id ? 'ended' : ask ? 'ask' : null;
   const callStaff = () => setAsk(true);
   const step = atStart && intro ? 'intro' : faceOk && a.status === 'identifying' && a.step !== 'face' ? 'faceok' : a.status === 'none' ? 'main' : a.status === 'unregistered' ? 'unregistered' : a.status === 'failed' ? 'failed'

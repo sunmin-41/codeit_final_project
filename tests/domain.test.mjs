@@ -348,3 +348,10 @@ test('대리인 삭제: 목록에서 빠지고, 담당이던 사람이면 본인
   assert.equal(s.assignment.agentId, 'self');
   blocked(s, 'remove_agent', 'unknown_agent', { id: 'agent-grandma' });
 });
+
+test('직원 호출은 부른 단계를 기록한다 (코드·QR 단계만 반 선생님에게 넘어감)', () => {
+  const s = run(createState('A1'), ['kiosk_start'], ['staff_call']);
+  assert.equal(s.staffCall.step, 'card');
+  const q = run(createState('A1'), ['kiosk_start'], ['kiosk_card'], ['kiosk_pin', { pin: secrets.pin }], ['kiosk_face'], ['staff_call']);
+  assert.equal(q.staffCall.step, 'qr');
+});
