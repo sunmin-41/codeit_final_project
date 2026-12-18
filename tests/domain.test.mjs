@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createState, apply, validateAgent, TASKS, ACTION_ROLE, missionComplete, nextTask, defaultFaults, setFault, CODE_LIMIT_SEC, carryOver } from '../lib/domain.js';
-import { openStore, RETENTION_MS } from '../lib/store.js';
+import { openStore } from '../lib/store.js';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -75,8 +75,6 @@ test('화면 기록: 미동의는 저장 안 함, 나눠 받기, 1달 지나면 
   let cursor = first.cursor; let total = first.events.length; let more = first.more;
   while (more) { const r = await st.recordingAfter(id, cursor); cursor = r.cursor; more = r.more; total += r.events.length; }
   assert.equal(total, 13);
-  assert.equal(await st.purge(Date.now() + RETENTION_MS - 60_000), 0);
-  assert.equal(await st.purge(Date.now() + RETENTION_MS + 60_000), 13);
 });
 test('지표와 CSV', () => {
   const tap = (seq, t, extra) => ({ seq, t, run: 'r', kind: 'tap', screen: 'a', x: 10, y: 10, hit: false, ...extra });

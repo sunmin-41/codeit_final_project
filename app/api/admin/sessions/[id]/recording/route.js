@@ -2,7 +2,6 @@ import { db, json, fail, guard } from '@/lib/server';
 
 export const GET = guard(async (req, { params }) => {
   const store = await db();
-  await store.purgeSometimes();
   const u = new URL(req.url);
   const { id } = await params;
   if (u.searchParams.has('after')) return json(await store.recordingAfter(id, Number(u.searchParams.get('after')) || 0));
