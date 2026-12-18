@@ -122,9 +122,16 @@ test('미션 완료 조건: 상태·화면으로 판정', () => {
   assert.equal(missionComplete(a3c), false); // 종료 화면만 보고 있으면 아직
   assert.equal(missionComplete(apply(a3c, secrets, 'kiosk_call_close')), true);
   assert.equal(missionComplete(run(createState('A3'), ['staff_call'], ['staff_hangup'], ['kiosk_call_close'])), false); // 교무실과 통화 전에 끊음
+  // A4: 직원 호출 → 교무실 → 반 선생님 통화(응답 6초 뒤)까지 간 뒤 종료 화면 버튼만 완료
   const a4 = run(createState('A4'), ...arrive, ...QR);
   assert.equal(missionComplete(a4), false);
-  assert.equal(missionComplete(run(a4, ['staff_call'])), true);
+  const t0 = Date.parse('2026-12-18T10:00:00Z'); const at = (ms) => new Date(t0 + ms).toISOString();
+  const called = apply(apply(a4, secrets, 'staff_call', {}, at(0)), secrets, 'staff_answer', { message: 'x' }, at(1000));
+  const endAt = (ms) => apply(apply(called, secrets, 'staff_end', {}, at(1000 + ms)), secrets, 'kiosk_call_close', {}, at(2000 + ms));
+  assert.equal(missionComplete(endAt(6500)), true);
+  assert.equal(missionComplete(endAt(4000)), false); // 반 선생님과 통화하기 전에 끝남
+  assert.equal(missionComplete(apply(called, secrets, 'staff_end', {}, at(8000))), false); // 종료 화면 버튼 전
+  assert.equal(missionComplete(run(a4, ['kiosk_reset'])), false); // 처음으로만 눌러서는 안 됨
   const t1 = run(createState('T1'), ['start_prep'], ['handover']);
   assert.equal(missionComplete(t1), false); // 정문 대응 없이 인계
   const t1g = run(createState('T1'), ['gate_message', { kind: 'answer' }], ['start_prep'], ['handover']); // 「호출에 응답하기」
@@ -335,8 +342,8 @@ test('키오스크 원본 흐름: 비밀번호 팝업 닫기, 얼굴 다시 시�
   a4 = apply(a4, secrets, 'kiosk_qr_done'); assert.equal(a4.auth.status, 'unregistered'); assert.equal(a4.auth.qrRead, null);
   assert.equal(apply(run(createState('A4'), ...arrive), secrets, 'kiosk_qr', { qr: secrets.qr }).auth.status, 'unregistered'); // 직접 입력도 같음
   a4 = apply(a4, secrets, 'kiosk_unreg_retry');
-  assert.equal(a4.auth.step, 'qr'); assert.equal(a4.auth.fromUnregistered, true); assert.equal(missionComplete(a4), false);
-  a4 = run(a4, ...QR); assert.equal(a4.auth.status, 'unregistered'); assert.equal(missionComplete(a4), true);
+  assert.equal(a4.auth.step, 'qr'); assert.equal(a4.auth.fromUnregistered, true);
+  a4 = run(a4, ...QR); assert.equal(a4.auth.status, 'unregistered'); assert.equal(missionComplete(a4), false);
 });
 
 test('키오스크 원본 흐름: 최초 인증 코드(S142→S144→S146/S148), QR(S152→S154 / S156 직접 입력)', () => {

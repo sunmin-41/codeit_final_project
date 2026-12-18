@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLang } from './Lang';
-import { CODE_LIMIT_SEC, KIOSK_MSGS } from '../lib/domain';
+import { CODE_LIMIT_SEC, KIOSK_MSGS, CALL_TALK1_MS as TALK1_MS, CALL_TRANSFER_MS as TRANSFER_MS } from '../lib/domain';
 
 const A = '/assets/';
 const M = '/assets/fig/main/';
@@ -10,8 +10,6 @@ const R = '/assets/fig/reading/';
 const W = '/assets/fig/welcome/';
 const CL = '/assets/fig/call/';
 const FACE_STEP_MS = 3000; // 얼굴 촬영 정면·오른쪽 화면을 각각 보여주는 시간
-const TALK1_MS = 3000; // 교사가 응답한 뒤 교무실 통화 → 반 선생님 연결 중 → 반 선생님 통화
-const TRANSFER_MS = 3000;
 const at = (x, y, w, h) => ({ left: x, top: y, width: w, height: h });
 const KIOSK_H = 1920;
 const LOWER_MAX = 360; // 화면 낮추기 최대 이동 폭
@@ -200,6 +198,9 @@ export default function KioskApp({ state, act }) {
   const callCtl = <div className="klive-ctl"><button type="button" aria-label="volume down"><img src={`${CL}vol-down.svg`} alt="" /></button><button type="button" className="hang" aria-label="hang up" onClick={() => act('staff_hangup')}><img src={`${CL}hangup.svg`} alt="" /></button><button type="button" aria-label="volume up"><img src={`${CL}vol-up.svg`} alt="" /></button></div>;
   const avatar = (kind) => <div className={`kav ${kind}`}>{kind !== 'end' && <img className="r1" src={`${CL}${kind === 'talk' ? 'talk' : 'wait'}-ring1.svg`} alt="" />}<img className="r2" src={`${CL}${kind === 'talk' ? 'talk' : 'wait'}-ring2.svg`} alt="" /><i><img src={`${CL}${kind === 'talk' ? 'talk' : 'wait'}-icon.svg`} alt="" /></i></div>;
   const msgPair = call?.message && KIOSK_MSGS.find((m) => m[0] === call.message);
+  // 미션 4(미등록 대리인): 반 선생님이 보내는 말은 정해져 있다
+  const A4_MSG = ['先に保護者の方に連絡して、代理人登録を進めてください。', '먼저 보호자 분께 연락해서 대리인 등록을 진행해주세요.'];
+  const bubbleMsg = state.task === 'A4' ? L(...A4_MSG) : msgPair ? L(msgPair[0], msgPair[1]) : call?.message;
   const callCard = () => {
     if (callPhase === 'ask') return (
       <div className="kcall ask" role="dialog">
@@ -234,7 +235,7 @@ export default function KioskApp({ state, act }) {
             ? <div className="kend-btns"><button type="button" onClick={() => { act('kiosk_call_close'); setGone(call.id); }}>{L('前の画面に戻る', '이전 화면으로')}</button><button type="button" className="text" onClick={async () => { await act('kiosk_call_close'); backToStart(); }}>{L('最初に戻る', '처음으로')}</button><p>{L('10秒後に最初の画面に戻ります', '10초 뒤 처음 화면으로 돌아가요')}</p></div>
             : callCtl}
         </div>
-        {callPhase === 'talk2' && call.message && <div className="kbubble"><img src={`${CL}arrow.svg`} alt="" /><div><small>{L('先生からのメッセージ', '선생님이 보낸 메시지')}</small><p data-speak>{msgPair ? L(msgPair[0], msgPair[1]) : call.message}</p></div></div>}
+        {callPhase === 'talk2' && bubbleMsg && <div className="kbubble"><img src={`${CL}arrow.svg`} alt="" /><div><small>{L('先生からのメッセージ', '선생님이 보낸 메시지')}</small><p data-speak>{bubbleMsg}</p></div></div>}
       </div>
     );
   };
