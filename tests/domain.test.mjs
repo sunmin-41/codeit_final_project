@@ -20,6 +20,9 @@ test('A1: 인증 후 준비 → 인계 완료', () => {
   assert.equal(s.handover.state, 'done');
 });
 test('A2: 첫 방문은 인증 코드가 필요', () => {
+  const first = createState('A2'); // 「처음 오셨네요」 화면에서 시작
+  assert.equal(first.auth.step, 'code'); assert.equal(first.auth.status, 'identifying'); assert.equal(first.auth.codeSentAt, undefined);
+  assert.equal(run(first, ['kiosk_code_send'], ['kiosk_code', { code: '222222' }]).auth.step, 'qr');
   const s = run(createState('A2'), ...arrive);
   assert.equal(s.auth.step, 'code');
   blocked(s, 'start_prep', 'not_verified');
