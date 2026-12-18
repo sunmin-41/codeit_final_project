@@ -216,6 +216,7 @@ h1,h2,h3,p{margin:0 0 8px}
 .chat-sent{max-height:220px;overflow-y:auto}.chat-sent p.hint{background:#eef6ff;border-radius:6px;padding:4px 6px}.chat-sent b{color:#2b6cb0;margin-right:4px;font-size:12px}
 .sent-filter{margin-top:10px}
 .tag{display:inline-block;background:#eef6ff;color:#2b6cb0;border-radius:8px;padding:6px 10px;font-size:13px}.tag b{margin-left:4px}
+.order-cell{white-space:nowrap}.order-cell .btn{padding:2px 8px}.order-cell .btn+.btn{margin-left:4px}.order-cell .btn:disabled{opacity:.3}
 .row-actions{white-space:nowrap}.row-actions .btn+.btn{margin-left:6px}.btn.danger{color:var(--red)}
 /* 진행자 대리 작업 */
 .proxy h4{margin:14px 0 6px;font-size:13px;color:var(--sub-d)}

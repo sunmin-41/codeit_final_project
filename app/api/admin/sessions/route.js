@@ -5,6 +5,12 @@ export const GET = guard(async () => {
   const store = await db();
   return json({ sessions: (await store.list()).map(summary) });
 });
+export const PATCH = guard(async (req) => {
+  const { order } = await body(req, 100_000);
+  if (!Array.isArray(order) || !order.every((x) => typeof x === 'string')) return json({ error: 'bad_order' }, 400);
+  await (await db()).reorder(order);
+  return json({ ok: true });
+});
 export const POST = guard(async (req) => {
   const { task, label } = await body(req, 2000);
   const { id, token } = await (await db()).create(task, label);
