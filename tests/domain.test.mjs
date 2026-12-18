@@ -325,6 +325,9 @@ test('키오스크 원본 흐름: 비밀번호 팝업 닫기, 얼굴 다시 시�
   assert.equal(a3.auth.step, 'face');
   a3 = apply(a3, secrets, 'kiosk_face'); assert.equal(a3.auth.step, 'qr');
   a3 = run(a3, ...QR); assert.equal(a3.auth.status, 'verified');
+  const a4first = createState('A4'); // 「하원을 진행할게요」 화면에서 시작
+  assert.equal(a4first.auth.step, 'qr'); assert.equal(a4first.auth.status, 'identifying');
+  assert.equal(run(a4first, ...QR).auth.status, 'unregistered');
   // A4: 비밀번호·얼굴은 통과 → QR 인증(읽은 코드 표시) 뒤 미등록 → 다시 시도 → QR 뒤에도 다시 막힘
   let a4 = run(createState('A4'), ...arrive);
   assert.equal(a4.auth.step, 'qr'); assert.equal(a4.auth.status, 'identifying');
