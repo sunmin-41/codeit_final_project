@@ -112,11 +112,16 @@ test('미션 완료 조건: 상태·화면으로 판정', () => {
   assert.equal(missionComplete(createState('P4'), { screen: 'g-history', since: 1000, now: 4000 }), true);
   assert.equal(missionComplete(run(createState('A1'), ...arrive, ...QR)), false); // 인쇄 선택·완료 화면 전
   assert.equal(missionComplete(run(createState('A1'), ...arrive, ...QR, ['kiosk_finish'])), true); // S164 「最初に戻る」(또는 10초)
-  // A3·A4: 실패·미등록 화면에서 직원 호출 또는 처음으로. 그 전의 호출은 세지 않음
-  assert.equal(missionComplete(run(createState('A3'), ...arrive3)), false);
-  assert.equal(missionComplete(run(createState('A3'), ['staff_call'], ...arrive3)), false);
-  assert.equal(missionComplete(run(createState('A3'), ...arrive3, ['staff_call'])), true);
-  assert.equal(missionComplete(run(createState('A3'), ...arrive3, ['kiosk_reset'])), true);
+  // A3: 카드 읽기 실패 → 다시 태그 → 맞는 비밀번호로 「확인」, 또는 직원 호출 → 교무실 통화 → 종료 화면 버튼
+  const a3s = run(createState('A3'), ['kiosk_start'], ['kiosk_card'], ['kiosk_card']);
+  assert.equal(missionComplete(a3s), false);
+  assert.equal(missionComplete(apply(a3s, secrets, 'kiosk_pin', { pin: '1111' })), true);
+  assert.equal(missionComplete(apply(a3s, secrets, 'kiosk_pin', { pin: '9999' })), false); // 틀린 비밀번호는 아직
+  assert.equal(missionComplete(run(createState('A1'), ['kiosk_start'], ['kiosk_card'], ['kiosk_pin', { pin: '1111' }])), false); // A1: 카드 실패 없음
+  const a3c = run(createState('A3'), ['staff_call'], ['staff_answer', { message: 'x' }], ['staff_end']);
+  assert.equal(missionComplete(a3c), false); // 종료 화면만 보고 있으면 아직
+  assert.equal(missionComplete(apply(a3c, secrets, 'kiosk_call_close')), true);
+  assert.equal(missionComplete(run(createState('A3'), ['staff_call'], ['staff_hangup'], ['kiosk_call_close'])), false); // 교무실과 통화 전에 끊음
   const a4 = run(createState('A4'), ...arrive, ...QR);
   assert.equal(missionComplete(a4), false);
   assert.equal(missionComplete(run(a4, ['staff_call'])), true);
@@ -317,9 +322,9 @@ test('키오스크 원본 흐름: 비밀번호 팝업 닫기, 얼굴 다시 시�
   let a3 = run(createState('A3'), ...arrive3);
   assert.equal(a3.auth.status, 'failed');
   a3 = apply(a3, secrets, 'kiosk_face_retry');
-  assert.equal(a3.auth.step, 'face'); assert.equal(missionComplete(a3), false); // 다시 찍는 중에는 아직
+  assert.equal(a3.auth.step, 'face');
   a3 = apply(a3, secrets, 'kiosk_face'); assert.equal(a3.auth.step, 'qr');
-  a3 = run(a3, ...QR); assert.equal(a3.auth.status, 'verified'); assert.equal(missionComplete(a3), true);
+  a3 = run(a3, ...QR); assert.equal(a3.auth.status, 'verified');
   // A4: 비밀번호·얼굴은 통과 → QR 인증(읽은 코드 표시) 뒤 미등록 → 다시 시도 → QR 뒤에도 다시 막힘
   let a4 = run(createState('A4'), ...arrive);
   assert.equal(a4.auth.step, 'qr'); assert.equal(a4.auth.status, 'identifying');

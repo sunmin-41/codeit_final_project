@@ -231,7 +231,7 @@ export default function KioskApp({ state, act }) {
             {ended && <><div className="klive-title"><b data-speak>{L('通話が終了しました', '연결이 종료되었어요')}</b><p>{L(`通話時間 ${mmss(talkMs)}`, `통화 시간 ${mmss(talkMs)}`)}</p></div>{avatar('end')}</>}
           </div>
           {ended
-            ? <div className="kend-btns"><button type="button" onClick={() => setGone(call.id)}>{L('前の画面に戻る', '이전 화면으로')}</button><button type="button" className="text" onClick={backToStart}>{L('最初に戻る', '처음으로')}</button><p>{L('10秒後に最初の画面に戻ります', '10초 뒤 처음 화면으로 돌아가요')}</p></div>
+            ? <div className="kend-btns"><button type="button" onClick={() => { act('kiosk_call_close'); setGone(call.id); }}>{L('前の画面に戻る', '이전 화면으로')}</button><button type="button" className="text" onClick={async () => { await act('kiosk_call_close'); backToStart(); }}>{L('最初に戻る', '처음으로')}</button><p>{L('10秒後に最初の画面に戻ります', '10초 뒤 처음 화면으로 돌아가요')}</p></div>
             : callCtl}
         </div>
         {callPhase === 'talk2' && call.message && <div className="kbubble"><img src={`${CL}arrow.svg`} alt="" /><div><small>{L('先生からのメッセージ', '선생님이 보낸 메시지')}</small><p data-speak>{msgPair ? L(msgPair[0], msgPair[1]) : call.message}</p></div></div>}
