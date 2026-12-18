@@ -120,16 +120,17 @@ test('미션 완료 조건: 상태·화면으로 판정', () => {
   assert.equal(missionComplete(a3c), false); // 종료 화면만 보고 있으면 아직
   assert.equal(missionComplete(apply(a3c, secrets, 'kiosk_call_close')), true);
   assert.equal(missionComplete(run(createState('A3'), ['staff_call'], ['staff_hangup'], ['kiosk_call_close'])), false); // 교무실과 통화 전에 끊음
-  // A4: 직원 호출 → 교무실 → 반 선생님 통화(응답 6초 뒤)까지 간 뒤 종료 화면 버튼만 완료
-  const a4 = run(createState('A4'), ...arrive, ...QR);
+  // A4: 미등록 화면을 본 뒤 스위치 OFF → QR 다시 스캔 → 인증 완료 → 완료 화면(flowDone)
+  const a4 = run(createState('A4'), ...QR);
+  assert.equal(a4.auth.status, 'unregistered');
   assert.equal(missionComplete(a4), false);
-  const t0 = Date.parse('2026-12-18T10:00:00Z'); const at = (ms) => new Date(t0 + ms).toISOString();
-  const called = apply(apply(a4, secrets, 'staff_call', {}, at(0)), secrets, 'staff_answer', { message: 'x' }, at(1000));
-  const endAt = (ms) => apply(apply(called, secrets, 'staff_end', {}, at(1000 + ms)), secrets, 'kiosk_call_close', {}, at(2000 + ms));
-  assert.equal(missionComplete(endAt(6500)), true);
-  assert.equal(missionComplete(endAt(4000)), false); // 반 선생님과 통화하기 전에 끝남
-  assert.equal(missionComplete(apply(called, secrets, 'staff_end', {}, at(8000))), false); // 종료 화면 버튼 전
-  assert.equal(missionComplete(run(a4, ['kiosk_reset'])), false); // 처음으로만 눌러서는 안 됨
+  const a4ok = run(setFault(run(a4, ['kiosk_unreg_retry']), 'unregistered', false), ...QR);
+  assert.equal(a4ok.auth.status, 'verified');
+  assert.equal(missionComplete(a4ok), false); // 완료 화면 전
+  assert.equal(missionComplete(run(a4ok, ['kiosk_finish'])), true);
+  const a4reset = run(setFault(run(a4, ['kiosk_reset'], ...arrive), 'unregistered', false), ...QR, ['kiosk_finish']); // 처음으로 갔다가 다시 와도 됨
+  assert.equal(missionComplete(a4reset), true);
+  assert.equal(missionComplete(run(setFault(createState('A4'), 'unregistered', false), ...QR, ['kiosk_finish'])), false); // 미등록 화면을 안 봄
   const t1 = run(createState('T1'), ['start_prep'], ['handover']);
   assert.equal(missionComplete(t1), false); // 정문 대응 없이 인계
   const t1g = run(createState('T1'), ['gate_message', { kind: 'answer' }], ['start_prep'], ['handover']); // 「호출에 응답하기」
